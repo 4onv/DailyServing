@@ -87,6 +87,7 @@ export function parseVenues(html, checked) {
     const head = section.match(/<h2 class="food_header_title">([\s\S]*?)<span[^>]*>([\s\S]*?)<\/span>/);
     if (!head || !path || path.endsWith('/admin')) continue;
     const id = path.split('/').pop();
+    const description = plain(section.match(/<div class="food__description">\s*<h3>[^<]*<\/h3>([\s\S]*?)<\/div>/)?.[1] || '');
     const [regular,overrides=''] = section.split('<div class="food__exceptions">');
     const pairs = /<div class="food__hours-title">([^<]+):<\/div>\s*<div class="food__hours-time">([^<]+)<\/div>/g;
     const week = Array(7).fill('Check venue');
@@ -98,12 +99,28 @@ export function parseVenues(html, checked) {
       const range = exceptionRange(plain(label),checked);
       if (range) exceptions.push([...range,plain(hours)]);
     }
-    venues.push({id, name:plain(head[1]).replace(' - Residence Dining Hall',''), location:plain(head[2]),
-      url:official + path, week, exceptions, checked});
+    const venue = {id, name:plain(head[1]).replace(' - Residence Dining Hall',''), location:plain(head[2]),
+      url:official + path, week, exceptions, checked};
+    const dailyBreak = description.match(/closed daily between (\d{1,2}:\d{2}\s*[ap]m) and (\d{1,2}:\d{2}\s*[ap]m)/i);
+    if (dailyBreak) venue.dailyBreak = dailyBreak[1] + ' - ' + dailyBreak[2];
+    if (id === 'brubakers') {
+      // The food court publishes Subway-only service in its description. The
+      // tenant's own card can still list regular closing time on those dates.
+      const onlySubway = description.match(/on ([a-z]+) (\d{1,2})(?:st|nd|rd|th)? and (\d{1,2})(?:st|nd|rd|th)? only subway\b/i);
+      if (onlySubway) {
+        const range = exceptionRange(onlySubway[1] + ' ' + onlySubway[2] + ' - ' + onlySubway[1] + ' ' + onlySubway[3], checked);
+        const special = range && exceptions.find(([start,end]) => start === range[0] && end === range[1]);
+        if (special) venue.subwayOnly = special;
+      }
+    }
+    venues.push(venue);
   }
   if (!venues.some(v => v.id === 'mudies') || !venues.some(v => v.id === 'themarket')) {
     throw new Error('Waterloo hours could not be verified.');
   }
+  const courtHours = venues.find(v => v.id === 'brubakers')?.subwayOnly;
+  const subway = venues.find(v => v.id === 'subway-slc');
+  if (courtHours && subway) subway.exceptions.unshift(courtHours);
   return venues;
 }
 

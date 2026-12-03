@@ -1,7 +1,7 @@
 {
   "name": "dailyserving",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "extension": "node scripts/build-extension.mjs",
     "android": "powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-android.ps1",

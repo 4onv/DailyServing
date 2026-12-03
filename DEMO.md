@@ -1,21 +1,14 @@
-# DailyServing · Waterloo demo
+# A lunch at Waterloo in 2½ minutes
 
-Allow about 2 minutes 30 seconds. The Android app and Chrome side panel use the same screens. Sample amounts are Canadian dollars. Each installation stores its own balance.
+Start with the [Chrome side panel or Android app](README.md#try-it). Use the sample balance. Prices are in Canadian dollars.
 
-| Time | Action | What to show |
+| Time | On screen | What to say or show |
 | --- | --- | --- |
-| 0:00–0:25 | Open DailyServing, search for U of T, then launch the Waterloo demo. | A campus choice changes the colours. Waterloo has the working dining planner. |
-| 0:25–0:50 | Choose Traditional C, expand its details, and continue. Tap **Use a $240 sample balance**. | A plan’s purchase price, meal funds and Flex Dollars are different. Enter the remaining meal funds that the student actually has. |
-| 0:50–1:15 | Open the daily serving and switch on **Exclude weekends** in **My plan**. Return to **Serving**. | With the same money spread over fewer dining days, the daily allowance changes. On December 3, 2026, $240 covers 20 calendar days through December 22 at $12/day. Excluding weekends leaves 14 dining days. |
-| 1:15–1:50 | In **Menu**, select **Mudie’s** at Village 1. Open **Tomato Grilled Cheese** if it is listed for the date. | The fall Value Picks listing gives a $7.99 menu price, or an estimated $4.00 debit with an active traditional plan. The preview shows both today’s allocation and the term balance after purchase. |
-| 1:50–2:15 | Try a dated residence special. Enter a sample posted price to compare the two meal choices. | Waterloo sometimes publishes a dish and station without a price. The student can supply the actual counter price before making a decision. |
-| 2:15–2:30 | Record the chosen purchase and reopen **Serving**. | The available balance and remaining purchase target update. Taste preferences and the balance persist if the panel closes. |
+| 0:00–0:20 | Open the school picker and launch the Waterloo demo. | “I live in Village 1. I have $240 on my meal plan. What can I get for lunch without running short during exams?” |
+| 0:20–0:45 | Choose Traditional C and enter the $240 sample balance. | Point out the difference between the plan’s purchase price and the meal funds available to spend. Flex Dollars have their own balance. |
+| 0:45–1:10 | Read the daily allowance and number of dining days. In the plan settings, turn on **Exclude weekends**, then return to the allowance. | The balance is the same. A student who goes home on weekends can spend more on a weekday. Use the figures on screen. |
+| 1:10–1:40 | Open the campus menu. Read the Waterloo date, then look up Mudie’s at Village 1. | Check whether the kitchen is serving. During exams or after hours, show its actual status. If the venue has no confirmed service, use a listed alternative or show why the planner has no suggestion. |
+| 1:40–2:10 | Open an available dish with a published price. If a dated special has no price, enter a sample counter price in the preview and identify it as an example. | Compare the menu price, estimated debit and balance after lunch. A fall example is the $7.99 Tomato Grilled Cheese with an estimated $4.00 debit on a current traditional plan. |
+| 2:10–2:30 | For a dish available today, record a sample purchase and return to the balance. If today has no available dishes, show a future dining day’s allowance instead. | Close with the decision the student can make today and how much they have left for their next visit. |
 
-The countdown uses the current date in Waterloo. On later dates the figures and menus change. For a demo outside the fall term, use the active planning term and its available listings.
-
-## Sources and credits
-
-- The student-budgeting inspiration was BudgetSmart, winner of KOI’s Web Micro-Apps hackathon. DailyServing’s original workflow combines campus-specific plan rules, dining-day allocation and item-level meal choices. [KOI winner announcement](https://engage.koi.edu.au/t126-no-code-hackathon-web-micro-apps-with-ai-recap/)
-- Waterloo supplies the plan terms, menu descriptions, posted prices, schedules and dates. DailyServing is an independent prototype. [Traditional plans](https://uwaterloo.ca/food-services/traditional-residence-meal-plans) · [Value Picks](https://uwaterloo.ca/food-services/blog/affordable-meal-deals-value-picks) · [Daily menus](https://uwaterloo.ca/food-services/daily-menu) · [Locations and hours](https://uwaterloo.ca/food-services/locations-and-hours)
-- Codex assisted with the design, implementation, source research and testing. The welcome illustration was generated with AI. The temporary bowl mark can be replaced in `www/assets/mark.svg`. Bricolage Grotesque and DM Sans are bundled under their included OFL licences.
-
+**Date check.** On December 3, 2026, a $240 balance divided over all 20 days through December 22 gives a $12 daily allowance. After a $4 sample purchase, $236 remains. This is a worked example. For a live demo, use the current time in Waterloo, the displayed dining dates and the available menu. [Waterloo exam dates](https://uwaterloo.ca/important-dates/undergraduate/2026-2027/final-examinations-end) · [Hours and locations](https://uwaterloo.ca/food-services/locations-and-hours) · [Fall Value Picks](https://uwaterloo.ca/food-services/blog/affordable-meal-deals-value-picks)

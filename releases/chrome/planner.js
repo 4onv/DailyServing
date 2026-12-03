@@ -1,10 +1,20 @@
 // Money is stored in integer cents. A campus date is independent of the device's timezone.
 export const money = cents => new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(cents / 100);
-export function campusDate(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+const campusFormatter = new Intl.DateTimeFormat('en-CA',{
+  timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+});
+export function campusClock(now = new Date()) {
+  const parts = campusFormatter.formatToParts(now);
   const field = type => parts.find(p=>p.type===type).value;
-  return [field('year'),field('month'),field('day')].join('-');
+  const hour = Number(field('hour'));
+  return {
+    date:[field('year'),field('month'),field('day')].join('-'),
+    minute:hour*60 + Number(field('minute')),
+    time:`${hour%12 || 12}:${field('minute')} ${hour < 12 ? 'am' : 'pm'} ET`
+  };
 }
+export const campusDate = now => campusClock(now).date;
 export function dateLabel(date,options={month:'short',day:'numeric'}) {
   return new Intl.DateTimeFormat('en-CA',{...options,timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
 }

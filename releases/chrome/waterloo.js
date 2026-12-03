@@ -52,28 +52,71 @@ export const waterloo = {
   }
 };
 
-export function hoursOn(venue,date) {
-  if (typeof venue === 'string') venue = waterloo.venues.find(v => v.id === venue);
+function listedHours(venue,date) {
   if (!venue || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Check venue';
   for (const [start,end,hours] of venue.exceptions) {
-    if (date >= start && date <= end) return hours;
+    if (date >= start && date <= end) {
+      // A yearless reversed range like "Dec 24 - Dec 3" is ambiguous.
+      if (start.slice(0,4) !== end.slice(0,4) && start.slice(5,7) === end.slice(5,7)) return 'Check venue';
+      return hours;
+    }
   }
   if (Math.abs(Date.parse(date)-Date.parse(venue.checked)) > 28*86400000) return 'Check venue';
-  const hours = venue.week[new Date(date+'T12:00:00Z').getUTCDay()];
-  // The food-court page uses a midnight-to-midnight placeholder during exams.
-  return hours === '12:00 am - 12:00 am' ? 'Check venue' : hours;
+  return venue.week[new Date(date+'T12:00:00Z').getUTCDay()];
+}
+
+function minuteOfDay(stamp) {
+  const match = stamp.trim().match(/^(1[0-2]|[1-9]):([0-5]\d)\s*([ap])m$/i);
+  return match ? (Number(match[1])%12 + (match[3].toLowerCase() === 'p' ? 12 : 0))*60 + Number(match[2]) : NaN;
+}
+
+function hourRange(hours) {
+  const [start,end] = (hours || '').split(/\s*[-–]\s*/).map(minuteOfDay);
+  if (start === end) return null; // Brubakers posts midnight-to-midnight when individual counter hours vary.
+  const close = end === 0 ? 1440 : end;
+  return start < close ? [start,close] : null;
+}
+
+function timeLabel(minutes) {
+  const hour = Math.floor(minutes/60)%24;
+  return (hour%12 || 12) + ':' + String(minutes%60).padStart(2,'0') + (hour < 12 ? ' am' : ' pm');
+}
+
+export function venueService(venue,date,clock) {
+  if (typeof venue === 'string') venue = waterloo.venues.find(v => v.id === venue);
+  const hours = listedHours(venue,date);
+  const isToday = date === clock?.date;
+  const closed = {state:'closed',hours:'Closed',label:isToday ? 'Closed today' : 'Closed'};
+  if (hours === 'Closed') return closed;
+  const range = hourRange(hours);
+  if (!range) return {state:'unknown',hours:'Hours unconfirmed',label:'Hours unconfirmed'};
+  const [start,end] = range;
+  const pause = hourRange(venue.dailyBreak);
+  const intervals = pause ? [[start,Math.min(end,pause[0])],[Math.max(start,pause[1]),end]].filter(([a,b]) => a < b) : [range];
+  if (!intervals.length) return closed;
+  const schedule = intervals.map(([a,b]) => timeLabel(a) + ' – ' + timeLabel(b)).join(', ');
+  if (!isToday) return {state:'scheduled',hours:schedule,label:schedule};
+  for (const [open,close] of intervals) {
+    if (clock.minute < open) return {state:'later',hours:schedule,label:'Opens at ' + timeLabel(open)};
+    if (clock.minute < close) return {state:'open',hours:schedule,label:'Open until ' + timeLabel(close)};
+  }
+  return {state:'ended',hours:schedule,label:'Closed for today'};
+}
+
+export function hoursOn(venue,date) {
+  return venueService(venue,date).hours;
 }
 
 export function venueOpenOn(venue,date) {
-  const hours = hoursOn(venue,date);
-  return hours !== 'Closed' && hours !== 'Check venue';
+  return venueService(venue,date).state === 'scheduled';
 }
 
-export function isItemOffered(item,date) {
+export function isItemOffered(item,date,clock) {
   if (item.date && item.date !== date) return false;
   if (item.validFrom && date < item.validFrom) return false;
   if (item.validThrough && date > item.validThrough) return false;
-  return venueOpenOn(item.venueId,date);
+  const {state} = venueService(item.venueId,date,clock);
+  return state === 'open' || state === 'scheduled';
 }
 
 // Restore a same-day cache immediately. Read the two public schedules in
@@ -82,7 +125,7 @@ export async function refreshWaterlooSchedule(date, options = {}) {
   const getter = options.fetch || globalThis.fetchWaterlooPage || globalThis.fetch;
   const storage = options.storage || globalThis.localStorage;
   async function readPage(key,url,parse) {
-    const cacheKey = 'dailyserving-waterloo-' + key + '-v1';
+    const cacheKey = 'dailyserving-waterloo-' + key + (key === 'hours' ? '-v2' : '-v1');
     let cached;
     try {cached=JSON.parse(storage?.getItem(cacheKey));} catch { /* optional offline cache */ }
     if (cached?.date === date && typeof cached?.value === 'object' && cached.value) return cached.value;

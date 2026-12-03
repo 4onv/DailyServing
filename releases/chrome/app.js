@@ -1,7 +1,8 @@
 import { schools, schoolDirectorySource } from './schools.js';
-import { waterloo, fetchDailyMenu, hoursOn, isItemOffered, refreshWaterlooSchedule } from './waterloo.js';
-import { campusDate, dateLabel, diningDays, allocate, money, parseMoney } from './planner.js';
+import { waterloo, fetchDailyMenu, venueService, isItemOffered, refreshWaterlooSchedule } from './waterloo.js';
+import { campusClock, campusDate, dateLabel, diningDays, allocate, money, parseMoney } from './planner.js';
 import { icon } from './icons.js';
+import { credits } from './credits.js';
 
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,7 +10,8 @@ const source=(url,title)=>/^https:\/\/[a-z0-9.-]+\//i.test(url||'')?`<a href="${
 const settingsKey='dailyserving.profile.v1';
 const terms=waterloo.terms;
 const uw=schools.find(s=>s.id==='waterloo');
-let today=campusDate();
+let clock=campusClock(), today=clock.date;
+let browseDate='', openOnly=true;
 const defaultTerm=()=>terms.find(t=>today<=t.end)||terms.at(-1);
 const fresh=()=>({plan:'B',term:defaultTerm().id,balance:0,weekends:false,holidays:true,mild:false,vegetarian:false,meals:2,spentDate:'',spent:0,purchases:0,done:false});
 function read() {
@@ -37,14 +39,19 @@ function toast(message) {
 function save(){try{localStorage.setItem(settingsKey,JSON.stringify(state))}catch{toast('Device storage is unavailable. Changes last for this session.');}}
 function go(page){if($('sheet').open)$('sheet').close();stage=page;render();window.scrollTo(0,0);$('main').focus({preventScroll:true});}
 function theme() {
-  const s=selectedSchool;
-  const tokens=s?{'--accent':s.primary,'--fill':s.accent,'--wash':s.id==='waterloo'?'#fff6d9':'#f2f3f5','--action':s.primary,'--on-action':'#fff'}:{};
-  for(const k of ['--accent','--fill','--wash','--action','--on-action'])document.body.style.removeProperty(k);
-  for(const [k,v] of Object.entries(tokens))document.body.style.setProperty(k,v);
-  $('headerText').textContent=s?s.name:'Campus dining';
-  $('headerAction').innerHTML=icon('info',21);
+  const school = selectedSchool;
+  document.body.dataset.stage = stage;
+  document.body.dataset.theme = !school ? 'welcome' : school.id === 'waterloo' ? 'waterloo' : 'preview';
+  for (const [key, value] of Object.entries({'--school-ink':school?.primary, '--school-fill':school?.accent})) {
+    if (value) document.body.style.setProperty(key, value);
+    else document.body.style.removeProperty(key);
+  }
+  document.querySelector('meta[name="theme-color"]').content = school?.id === 'waterloo' ? '#222321' : '#fff7f8';
+  $('headerText').textContent = school?.name || 'Campus dining';
+  $('headerAction').innerHTML = school?.id==='waterloo'
+    ? '<img class="campusSeal" src="assets/photos/waterloo-seal.webp" alt="University of Waterloo seal">'
+    : icon('info',20);
 }
-function steps(n){return `<div class="steps">${[1,2,3].map(x=>`<span class="${x<=n?'on':''}"></span>`).join('')}<small>${['Choose campus','Choose plan','Set your balance'][n-1]}</small></div>`;}
 const back=(act='back')=>`<button data-act="${act}" class="back">${icon('left',16)} Back</button>`;
 const button=(action,label,cls='primary')=>`<button class="${cls}" data-act="${action}">${label}</button>`;
 const note=(text,i='info')=>`<div class="infoLine">${icon(i,18)}<span>${text}</span></div>`;
@@ -55,34 +62,35 @@ function showSheet(title,content){
   d.scrollTop=0;
 }
 function schoolView(){
-  return `<div class="hero"><img src="assets/lunch.webp" alt="A toasted sandwich and iced drink on a pink picnic cloth"></div>
-  ${steps(1)}<h1>Find your campus.</h1><p class="sub">Plan what you can spend on food each day, right through finals.</p>
-  <label for="chooseSchool">Your school</label><button id="chooseSchool" class="fieldBtn" data-act="schools">${icon('search')}<span>Search Canadian schools</span>${icon('right',16)}</button>
-  <section class="demoBox"><h2>Try Waterloo</h2><p>Explore WatCard dining with a sample balance or enter your own.</p><button class="primary" data-act="demo"><span>${icon('tray')} Launch Waterloo demo</span>${icon('right',17)}</button></section>`;
+  return `<div class="welcomePhoto"><img src="assets/lunch.webp" alt="A toasted sandwich on a pink picnic cloth"></div>
+    <h1>Find your campus</h1><p class="sub">Make your meal plan last through finals.</p>
+    <button id="chooseSchool" class="fieldBtn" data-act="schools">${icon('search')}<span>Search Canadian schools</span>${icon('right',16)}</button>
+    <button class="campusTicket" data-act="demo"><img src="assets/photos/waterloo-sign.webp" alt="The University of Waterloo campus sign"><span>Try the Waterloo demo ${icon('right',19)}</span></button>`;
 }
 function preview(){
-  return `${back()}<div class="schoolBadge spaced">${icon('campus',28)}</div><h1 class="spaced">${safe(selectedSchool.name)}</h1><p class="sub">Meal planning for this campus is coming later. Explore the full experience with Waterloo’s dining data.</p>${button('demo','Try the Waterloo demo')}${button('schools','Choose another school','secondary spaced')}`;
+  return `${back()}<div class="previewBand">${icon('campus',36)}</div><h1>${safe(selectedSchool.name)}</h1>
+    <p class="sub">Meal plans for this campus are coming later.</p>${button('demo','Try the Waterloo demo')}${button('schools','Choose another school','secondary spaced')}`;
 }
 function plans(){
   const p=plan();
-  return `${back()}${steps(2)}<h1>Your meal plan.</h1><p class="sub">Choose your Waterloo traditional residence plan for 2026–27.</p>
+  return `${back()}<div class="setupHeading"><h1>Your meal plan</h1><p>Traditional residence plans, 2026–27</p></div>
   <div class="planList">${waterloo.plans.map(opt=>`<button data-plan="${safe(opt.id)}" aria-pressed="${opt.id===p.id}" class="planChoice ${opt.id===p.id?'selected':''}"><span class="planLetter">${safe(opt.id)}</span><span class="grow"><b>Traditional ${safe(opt.id)}</b><br><small>${money(opt.funds*100)} meal funds</small></span><span class="radio"></span></button>`).join('')}</div>
   <details><summary>What’s included in plan ${safe(p.id)}?</summary><div class="lightBox">${[['Term cost',p.total],['Meal funds',p.funds],['Flex Dollars',p.flex],['Overhead',p.overhead],['Administration',p.fee]].map(([k,v])=>`<div class="line"><span>${k}</span><b>${money(v*100)}</b></div>`).join('')}</div>${source('https://uwaterloo.ca/food-services/traditional-residence-meal-plans','Waterloo plan details')}</details>
   ${button('balance','Continue')}`;
 }
 function balanceScreen(){
-  return `${back()}${steps(3)}<h1>What’s left?</h1><p class="sub">Enter your current WatCard meal funds. Keep your Flex Dollars separate.</p>
+  return `${back()}<div class="setupHeading"><h1>What’s left?</h1><p>Enter your WatCard meal funds, excluding Flex Dollars.</p></div>
   <form id="setup"><label for="balance">Meal-plan balance (CAD)</label><div class="cash"><span>$</span><input id="balance" name="balance" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" required value="${state.done?(state.balance/100).toFixed(2):''}"></div>
-  ${button('sample','Use a $240 sample balance','textBtn')}
+  ${button('sample','Use the $240 sample','textBtn')}
   <div class="formGroup"><label for="term">Planning term</label><select id="term">${terms.map(t=>`<option value="${safe(t.id)}" ${t.id===state.term?'selected':''}>${safe(t.name)} · through ${dateLabel(t.end)}</option>`).join('')}</select></div>
-  <p class="fine">DailyServing uses today’s date in Waterloo. You can adjust dining days and food preferences in My plan.</p><p class="error" id="formError" role="alert"></p><button class="primary spaced" type="submit">See my daily serving</button></form>`;
+  <p class="error" id="formError" role="alert"></p><button class="primary spaced" type="submit">See my daily serving</button></form>`;
 }
-function cards(date) {
+function cards(date,at=clock) {
   const rows=[...waterloo.items,...(liveItems.get(date)??waterloo.dailySnapshot?.[date]??[])];
   const seen=new Set();
   return rows.filter(item=>{
     const key=[item.venueId,item.name,item.station,item.price].join('|');
-    if (seen.has(key)||!isItemOffered(item,date)) return false;
+    if (seen.has(key)||!isItemOffered(item,date,at)) return false;
     seen.add(key);return true;
   });
 }
@@ -90,56 +98,102 @@ function matches(item) {
   return (!state.mild || ['likely-mild','mild'].includes(item.spice)) && (!state.vegetarian || (item.tags||[]).some(t=>['vegetarian','vegan'].includes(t)));
 }
 const charge=item=>item.price==null?null:Math.round(Number(item.price)*100/2);
-function foodRow(item) {
-  const idx=activeItems.push(item)-1, cost=charge(item);
-  const place=venue(item.venueId);
-  return `<button class="food" data-food="${idx}"><span class="foodIcon">${icon((item.tags||[]).some(t=>['vegetarian','vegan','vegetable-forward'].includes(t))?'leaf':'menu')}</span><span class="grow"><strong>${safe(item.name)}</strong><small>${safe([item.station,place?.name].filter(Boolean).join(' · '))}</small></span><span class="price">${cost===null?'See menu':money(cost)}<small>${cost===null?'Price at counter':'est. debit'}</small></span></button>`;
+const foodPhotos = {
+  "Breakfast Bagel": "breakfast-bagel",
+  "Tomato Grilled Cheese": "tomato-grilled-cheese",
+  "Small Veggie Bowl": "veggie-bowl",
+  "Samosa Chaat": "samosa-chaat",
+  "Small Fattoush Salad with 1 Falafel": "fattoush-falafel",
+  "Dill Slaw Fries": "dill-slaw-fries"
+};
+function foodPhoto(item) {
+  if (foodPhotos[item.name]) return {file:foodPhotos[item.name], caption:'Dish illustration'};
+  if (item.venueId==='mudies') return {file:'village-one', caption:'Rooftop terrace at Village 1'};
+  if (item.venueId==='revelation') return {file:'ron-eydt-village', caption:'Entrance to Ron Eydt Village'};
+  return null;
+}
+function foodRow(item, featured=false) {
+  const idx=activeItems.push(item)-1, cost=charge(item), place=venue(item.venueId);
+  const photo=stage==='menu' && venueFilter && !foodPhotos[item.name] ? null : foodPhoto(item);
+  const where=[place?.name,item.station].filter(Boolean).join(' · ');
+  return `<button class="food ${featured===true && photo?'featuredFood':''}" data-food="${idx}">
+    ${photo?`<img class="dishThumb" src="assets/photos/${photo.file}.webp" loading="lazy" alt="">`:''}
+    <span class="grow"><strong>${safe(item.name)}</strong><small>${safe(where)}</small></span>
+    <span class="price">${cost===null?'Counter price':money(cost)}${cost===null?'':'<small>est. debit</small>'}</span></button>`;
 }
 function selectedAllocation() {const b=budget();return b.find(d=>d.date===selectedDate)||b[0];}
-function menuDate(){return selectedAllocation()?.date||today;}
+function menuDate(){return stage==='menu' ? browseDate || today : selectedAllocation()?.date || today;}
 function recommended(date,cap) {
   const unique=new Set();
   return cards(date).filter(i=>matches(i)&&charge(i)!==null&&charge(i)<=cap)
     .sort((a,b)=>charge(b)-charge(a)||a.name.localeCompare(b.name)).filter(i=>!unique.has(i.name)&&unique.add(i.name));
 }
-function todayView(){
-  const b=budget(), first=b[0];
-  if (!first) return `<h1>Dining plan</h1>${note(today>term().end?'Your selected term has ended. Choose the next term and confirm your current balance.':'No eligible dining days remain with these settings.')}<div class="metric"><div>Meal funds remaining</div><div class="value">${money(state.balance)}</div></div>${button('edit','Update plan','primary spaced')}`;
-  const alloc=selectedAllocation(),day=alloc.date;
-  const remainingPurchases=Math.max(0,state.meals-(state.spentDate===day?state.purchases:0));
-  const cap=remainingPurchases?Math.floor(alloc.cents/remainingPurchases):0;
-  const ideas=recommended(day,cap);
+function daysRing(remaining) {
+  const total=diningDays(term(),term().start,state).length;
+  const percent=total ? Math.round(remaining/total*100) : 0;
+  return `<div class="daysRing" title="${remaining} of ${total} dining days left">
+    <svg viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="45" r="40" class="track"/><circle cx="45" cy="45" r="40" pathLength="100" stroke-dasharray="${percent} 100" class="arc"/></svg>
+    <span><b>${remaining}</b><small>days left</small></span></div>`;
+}
+function todayView() {
+  const b=budget();
+  if (!b.length) return `<h1>Dining plan</h1>${note(today>term().end?'This term has ended. Pick a new term to plan your next meal.':'No dining days remain with these settings.')}<div class="metric"><div>Meal balance</div><div class="value">${money(state.balance)}</div></div>${button('edit','Update plan','primary spaced')}`;
+  const alloc=selectedAllocation(), day=alloc.date;
+  const purchases=Math.max(0,state.meals-(state.spentDate===day?state.purchases:0));
+  const cap=purchases?Math.floor(alloc.cents/purchases):0;
+  const ideas=recommended(day,cap).slice(0,3);
   const specials=cards(day).filter(i=>matches(i)&&i.price==null).slice(0,2);
-  return `<div class="line"><span class="fine">${safe(term().name)}</span><span class="fine">${dateLabel(day,{weekday:'short',month:'short',day:'numeric'})}</span></div><h1>${day===today?'Today’s serving':'Your daily serving'}</h1>
-  <section class="metric"><div class="stitch">${icon('tray')}</div><b>Meal funds to spend ${day===today?'today':'on '+dateLabel(day)}</b><div class="value">${money(alloc.cents)}</div><small>About ${money(alloc.cents*2)} in eligible menu prices</small></section>
-  <div class="two"><div><small>Meal balance</small><b>${money(state.balance)}</b></div><div><small>Dining days left</small><b>${b.length} days</b><small>through ${dateLabel(term().end)}</small></div></div>
-  <label for="viewDay">Daily allocation</label><select id="viewDay">${b.map(d=>`<option value="${d.date}" ${d.date===day?'selected':''}>${dateLabel(d.date,{weekday:'short',month:'short',day:'numeric'})} · ${money(d.cents)} meal funds</option>`).join('')}</select>
-  <div class="section"><h2>Meal suggestions</h2>${button('menu','See menu','textBtn')}</div><p class="fine">${remainingPurchases?`Up to ${money(cap)} in meal funds per purchase, split across ${remainingPurchases} remaining ${remainingPurchases===1?'purchase':'purchases'}.`:'All planned purchases for this day have been recorded.'}</p>
-  ${ideas.length?ideas.slice(0,3).map(foodRow).join(''):remainingPurchases?`<p class="empty gap">No published-price items match this target and your preferences. Browse the menu to check an unpriced special or change your plan.</p>`:''}
-  ${specials.length?`<div class="section"><h2>On the dining-hall menu</h2></div><p class="fine">These match your preferences. Enter the counter price to check your budget.</p>${specials.map(foodRow).join('')}`:''}
-  <p class="note">Estimates use the 50% Waterloo reduction for eligible food on an active traditional plan. Counter prices and availability can change.</p>`;
+  return `<div class="servingHeading"><h1>${day===today?'Today’s serving':'Daily serving'}</h1>
+    <div class="dayPicker">${icon('calendar',16)}<label for="viewDay">${dateLabel(day,{weekday:'short',month:'short',day:'numeric'})}</label>${icon('right',14)}
+    <select id="viewDay" aria-label="Daily allocation date">${b.map(d=>`<option value="${d.date}" ${d.date===day?'selected':''}>${dateLabel(d.date,{weekday:'short',month:'short',day:'numeric'})} · ${money(d.cents)}</option>`).join('')}</select></div></div>
+    <section class="budgetPanel"><div class="metric"><div><span>Daily allowance</span><div class="value">${money(alloc.cents)}</div></div>${daysRing(b.length)}</div>
+    <div class="two"><div><small>WatCard balance</small><b>${money(state.balance)}</b></div><div><small>Plan through</small><b>${dateLabel(term().end)}</b></div></div></section>
+    <div class="section"><div><h2>Meal suggestions</h2><p class="fine">${purchases?`${money(cap)} per purchase · ${purchases} left for the day`:'Daily purchases recorded'}</p></div>${button('menu','Full menu','textBtn')}</div>
+    ${ideas.length?ideas.map((item,i)=>foodRow(item,i===0)).join(''):'<p class="empty">No priced picks for this time and budget. Check the campus menu.</p>'}
+    ${specials.length?`<div class="section"><h2>Dining hall specials</h2></div>${specials.map(item=>foodRow(item)).join('')}`:''}
+    <p class="note">Estimates include the 50% Traditional plan discount on eligible food.</p>`;
 }
 function menuView(){
-  if (!selectedAllocation()) return `<h1>Campus menu.</h1>${note('Your plan has no remaining dining dates. Update the term or dining-day preferences to see applicable menus.')}${button('profile','Open my plan','primary spaced')}`;
   const date=menuDate();
-  const list=cards(date).filter(matches).filter(i=>!venueFilter||i.venueId===venueFilter);
-  const fixed=list.filter(i=>i.price!=null), daily=list.filter(i=>i.price==null);
+  const isToday=date===today, nowOnly=isToday && openOnly;
+  const list=cards(date,nowOnly ? clock : null).filter(matches).filter(i=>!venueFilter||i.venueId===venueFilter);
+  const priced=list.filter(i=>i.price!=null), daily=list.filter(i=>i.price==null);
+  // Surface each distinct dish before its additional campus locations.
+  const names=new Set(), first=[], otherLocations=[];
+  for (const item of priced) {
+    (names.has(item.name)?otherLocations:first).push(item);
+    names.add(item.name);
+  }
+  const fixed=[...first,...otherLocations];
   const loc=venue(venueFilter);
-  return `<h1>Campus menu.</h1><p class="sub">Explore Waterloo dining for ${dateLabel(date,{weekday:'long',month:'short',day:'numeric'})}.</p>
-  <label for="venue">Dining location</label><select id="venue"><option value="">All dining locations</option>${waterloo.venues.map(v=>`<option value="${safe(v.id)}" ${venueFilter===v.id?'selected':''}>${safe(v.name)} · ${safe(v.location)}</option>`).join('')}</select>
-  ${loc?note(`${safe(loc.location)} · ${safe(hoursOn(loc,date))}`,'clock'):''}
-  <div class="section"><h2>Value picks</h2></div><p class="fine">Published menu prices with estimated WatCard debits.</p>${fixed.map(foodRow).join('')||'<p class="empty gap">No verified priced items match this date, location, and your preferences.</p>'}
-  <div class="section"><h2>Residence specials</h2></div><p class="fine">${safe(statusText.get(date)||(waterloo.dailySnapshot?.[date]?'Saved dated Waterloo menu.':'Checking for a dated Waterloo menu…'))}</p>${daily.map(foodRow).join('')||'<p class="empty gap">No matching specials in the available menu. Check the dining hall before visiting.</p>'}
-  ${button('refresh','Refresh daily menu','secondary spaced')}<p class="note">${source('https://uwaterloo.ca/food-services/locations-and-hours','Check Waterloo dining hours')}</p>`;
+  const status=loc && venueService(loc,date,clock);
+  const venuePhoto=loc && foodPhoto({venueId:loc.id});
+  const dateText=dateLabel(date,{weekday:'short',month:'short',day:'numeric'});
+  const snapshot=waterloo.dailySnapshot?.[date];
+  return `<header class="menuHeading"><h1>Campus menu</h1><p class="sub">${isToday?`Waterloo · ${dateText} · <time id="campusTime">${clock.time}</time>`:`Preview · ${dateText} · Waterloo time`}</p></header>
+  <div class="menuFilters">
+  <div class="dateFilters"><div><label for="menuDay">Menu date</label><input class="input" type="date" id="menuDay" value="${date}" min="${today}" max="${terms.at(-1).end > today ? terms.at(-1).end : today}">
+  </div>${isToday?`<label class="setting"><span class="grow">Open now</span><input id="openOnly" type="checkbox" ${openOnly?'checked':''}></label>`:button('menuToday','Back to today','textBtn')}</div>
+  <label for="venue">Location</label><select id="venue"><option value="">All dining locations</option>${waterloo.venues.map(v=>{
+    const info=venueService(v,date,clock);
+    const building=v.location.match(/\(([^)]+)\)$/)?.[1] || v.location;
+    return `<option value="${safe(v.id)}" ${venueFilter===v.id?'selected':''}>${safe(v.name)} (${safe(building)}) · ${safe(info.label)}</option>`;
+  }).join('')}</select></div>
+  ${loc?`<div class="venueInfo">${venuePhoto?`<img src="assets/photos/${venuePhoto.file}.webp" alt="${venuePhoto.caption}">`:icon('clock',18)}<div><strong>${safe(loc.location)}</strong><small>${safe(status.label)}${loc.subwayOnly && date>=loc.subwayOnly[0] && date<=loc.subwayOnly[1]?' · Subway only':''}</small></div></div>`:''}
+  <div class="section"><h2>Value picks</h2></div>${fixed.map(foodRow).join('')||`<p class="empty gap">${nowOnly?'No matching picks at open venues.':'No matching priced items for this day.'}</p>`}
+  <div class="section"><h2>Residence specials</h2></div>${daily.map(foodRow).join('')||'<p class="empty gap">No matching specials listed.</p>'}
+  <p class="fine">${safe(statusText.get(date)||(snapshot?'Saved Waterloo menu.':'Checking Waterloo’s menu…'))}</p>
+  ${button('refresh','Refresh menu','secondary spaced')}<p class="note">${source(loc?.url || waterloo.sources.hours,'Waterloo dining hours')}</p>`;
 }
-function setting(key,label,detail){return `<label class="setting"><span class="grow">${label}<small>${detail}</small></span><input type="checkbox" data-pref="${key}" ${state[key]?'checked':''}></label>`;}
-function profile(){
-  return `<h1>My plan.</h1><p class="sub">University of Waterloo · Traditional ${safe(state.plan)}</p><div class="lightBox"><div class="line"><span>Meal balance</span><b>${money(state.balance)}</b></div><div class="line"><span>${safe(term().name)}</span><b>Until ${dateLabel(term().end)}</b></div>${button('edit','Edit balance or plan','textBtn')}</div>
-  <div class="section"><h2>Dining days</h2></div>${setting('weekends','Exclude weekends','Leave Saturdays and Sundays out of the budget.')}${setting('holidays','Exclude university holidays','Skip listed university holidays and closures.')}
-  <div class="formGroup"><label for="meals">Planned campus purchases per dining day</label><select id="meals">${[1,2,3,4].map(n=>`<option ${n===state.meals?'selected':''}>${n}</option>`).join('')}</select></div>
-  <div class="section"><h2>Taste preferences</h2></div>${setting('mild','Avoid spicy dishes','Only suggest items marked mild or likely mild.')}${setting('vegetarian','Vegetarian picks','Show items tagged vegetarian or vegan.')}
-  <p class="fine">Taste tags can be inferred from dish descriptions. Ask dining staff about ingredients or allergens.</p>
-  ${button('sources','Sources and plan details','secondary spaced')}${button('schools','Explore other campuses','textBtn spaced')}`;
+function setting(key,label){return `<label class="setting"><span class="grow">${label}</span><input type="checkbox" data-pref="${key}" ${state[key]?'checked':''}></label>`;}
+function profile() {
+  return `<div class="setupHeading"><h1>My plan</h1><p>Traditional ${safe(state.plan)} · ${safe(term().name)}</p></div>
+    <div class="lightBox profileBalance"><span>WatCard balance</span><b>${money(state.balance)}</b>${button('edit','Edit plan or balance','textBtn')}</div>
+    <div class="section"><h2>Dining days</h2></div>${setting('weekends','Exclude weekends')}${setting('holidays','Exclude university holidays')}
+    <div class="formGroup"><label for="meals">Purchases per dining day</label><select id="meals">${[1,2,3,4].map(n=>`<option ${n===state.meals?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="section"><h2>Food preferences</h2></div>${setting('mild','Avoid spicy dishes')}${setting('vegetarian','Vegetarian picks')}
+    <p class="fine">Tags use dish descriptions. Ask staff about allergens.</p>
+    ${button('sources','Sources and photo credits','secondary spaced')}${button('schools','Explore other campuses','textBtn spaced')}`;
 }
 function render(){
   theme();activeItems=[];
@@ -156,8 +210,8 @@ async function refreshMenu(force) {
   try{
     const records=await fetchDailyMenu(date,{signal:AbortSignal.timeout(12000)});
     if(!Array.isArray(records))throw new Error('Menu unavailable');
-    liveItems.set(date,records);statusText.set(date,`Checked Waterloo’s ${dateLabel(date)} menu. Prices for rotating specials are confirmed at the counter.`);
-  }catch{statusText.set(date,waterloo.dailySnapshot?.[date]?'Live update unavailable. Showing the saved menu for this date.':'A live menu for this date is unavailable. Try refreshing or check Waterloo Food Services.');}
+    liveItems.set(date,records);statusText.set(date,`Waterloo menu · ${dateLabel(date)}`);
+  }catch{statusText.set(date,liveItems.has(date)||waterloo.dailySnapshot?.[date]?`Offline menu · ${dateLabel(date)}`:'Waterloo’s dated menu is unavailable.');}
   finally{pending.delete(date);if(['today','menu'].includes(stage)&&date===menuDate()&&!$('sheet').open)render();}
 }
 function schoolSearch(){
@@ -181,31 +235,35 @@ function updateSchools(){
 }
 function detail(item){
   activeItem=item;const loc=venue(item.venueId), day=menuDate(), cost=charge(item);
-  const cap=selectedAllocation()?.cents??0;
-  showSheet(item.name,`<p>${safe(loc?.name)} · ${safe(loc?.location)}</p>${item.station?`<p class="fine">${safe(item.station)}</p>`:''}
-  <div class="infoLine">${icon('clock',18)}<span>${dateLabel(day)} · ${safe(hoursOn(loc,day))}</span></div>
+  const allocation=budget().find(d=>d.date===day);
+  const service=venueService(loc,day,clock);
+  const photo=foodPhoto(item);
+  showSheet(item.name,`${photo?`<figure class="detailPhoto"><img src="assets/photos/${photo.file}.webp" alt=""><figcaption>${photo.caption}</figcaption></figure>`:""}<p>${safe(loc?.name)} · ${safe(loc?.location)}</p>${item.station?`<p class="fine">${safe(item.station)}</p>`:''}
+  <div class="infoLine">${icon('clock',18)}<span id="itemHours">${dateLabel(day)} · ${safe(service.label)}</span></div>
   <div class="lightBox">${cost==null?`<label for="posted">Menu price at the counter (CAD)</label><input class="input" id="posted" inputmode="decimal" placeholder="Enter posted price">`:`<div class="line"><span>Published menu price</span><b>${money(Math.round(item.price*100))}</b></div>`}
   <div class="line"><span>Estimated WatCard debit</span><b id="debit">${cost==null?'—':money(cost)}</b></div>
   <div class="line"><span>Day’s allocation after purchase</span><b id="afterDay">—</b></div>
   <div class="line"><span>Meal balance after purchase</span><b id="after">—</b></div></div>
   <p class="fine">${safe(item.spice==='likely-mild'?'Likely mild, based on description. ':item.spice==='spicy'?'Spicy. ':'Spice level unconfirmed. ')}${source(item.source||loc?.url,'University listing')}</p>
-  ${day===today?button('log','Record this purchase','primary spaced'):`<p class="notice">Preview for ${dateLabel(day)}. Purchases can be recorded on today’s dining plan.</p>`}
+  ${day===today && allocation?button('log','Record this purchase','primary spaced'):`<p class="notice">${day===today?'Today is outside your planned dining days.':'Preview for '+dateLabel(day)+'.'}</p>`}
   <p class="note">Recording updates only the balance on this device. Check the actual debit on your WatCard receipt.</p>`);
   function quote(){
     const n=cost??(parseMoney($('posted')?.value??'')==null?null:Math.round(parseMoney($('posted').value)/2));
     $('debit').textContent=n==null?'—':money(n);
     $('after').textContent=n==null?'—':money(state.balance-n);
-    $('afterDay').textContent=n==null?'—':money(cap-n);
+    $('afterDay').textContent=n==null||!allocation?'—':money(allocation.cents-n);
     const log=document.querySelector('[data-act="log"]');
     if(log){log.disabled=n===null||n<=0||n>state.balance;log.dataset.cents=n??'';}
   }
   if($('posted'))$('posted').oninput=quote;quote();
 }
 function showSources(){
-  showSheet('About this planner',`<p>DailyServing is an independent student prototype inspired by BudgetSmart. Your meal balance and preferences stay on this device.</p><div class="section"><h2>Waterloo sources</h2></div>
-  <p>${source('https://uwaterloo.ca/food-services/traditional-residence-meal-plans','Traditional residence meal plans')}</p>
-  <p>${source(waterloo.sources.exams,'Final examination dates')}</p><p>${source(waterloo.sources.prices,'Published Value Picks')}</p><p>${source(waterloo.sources.hours,'Dining hours and locations')}</p><p>${source(waterloo.sources.menu,'Dated residence menus')}</p>
-  <p class="notice">The budget divides your remaining meal funds across eligible days through the final exam period. Any extra cents go to the earliest days. The menu-price estimate assumes eligible purchases on a current traditional plan.</p><p class="note">${source(schoolDirectorySource,'Canadian postsecondary directory')}</p>`);
+  showSheet('About DailyServing',`<p>An independent student project inspired by BudgetSmart. Your balance stays on this device.</p>
+    ${selectedSchool?.id==='waterloo'?'<figure class="sealPhoto"><img src="assets/photos/waterloo-seal.webp" alt="Gold University of Waterloo seal embossed on a dark cover"><figcaption>University of Waterloo seal</figcaption></figure>':''}
+    <div class="section"><h2>Waterloo sources</h2></div>
+    ${[[waterloo.sources.plans,'Traditional residence plans'],[waterloo.sources.prices,'Value Picks and prices'],[waterloo.sources.hours,'Locations and opening hours'],[waterloo.sources.menu,'Daily residence menus'],[waterloo.sources.exams,'Final examination dates']].map(([url,title])=>`<p>${source(url,title)}</p>`).join('')}
+    <p class="note">${source(schoolDirectorySource,'Canadian school directory')}</p>
+    <details><summary>Image credits and licenses</summary>${credits()}</details>`);
 }
 function navigateBack(){
   if($('sheet').open){$('sheet').close();return true;}
@@ -237,7 +295,11 @@ document.addEventListener('click',e=>{
     case 'demo':selectedSchool=uw;go(state.done?'today':'plans');break;
     case 'edit':selectedSchool=uw;selectedPlan=state.plan;go('plans');break;
     case 'back':navigateBack();break;
-    case 'balance':case 'today':case 'menu':case 'profile':go(a);break;
+    case 'menu':
+      if(stage!=='menu'){browseDate='';openOnly=true;}
+      go('menu');break;
+    case 'menuToday':browseDate='';openOnly=true;render();break;
+    case 'balance':case 'today':case 'profile':go(a);break;
     case 'sample':$('balance').value='240.00';$('balance').focus();break;
     case 'refresh':refreshMenu(true);break;
     case 'log':{
@@ -254,6 +316,11 @@ document.addEventListener('change',e=>{
   if(el.dataset.pref){state[el.dataset.pref]=el.checked;selectedDate='';save();toast('Preferences saved.');}
   if(el.id==='meals'){state.meals=Number(el.value);save();toast('Purchase target updated.');}
   if(el.id==='venue'){venueFilter=el.value;render();}
+  if(el.id==='menuDay'){
+    if(el.validity.valid)browseDate=el.value===today?'':el.value;
+    render();
+  }
+  if(el.id==='openOnly'){openOnly=el.checked;render();}
   if(el.id==='viewDay'){selectedDate=el.value;render();}
 });
 document.addEventListener('submit',e=>{
@@ -272,12 +339,28 @@ async function syncSchedule(){
   } catch { /* The bundled official calendar and venue hours remain available offline. */ }
 }
 function checkDay(){
-  const date=campusDate();if(date===today)return;
-  today=date;selectedDate='';attempted.clear();liveItems.clear();if($('sheet').open)$('sheet').close();if(state.done){render();syncSchedule();}
+  const previous=clock;
+  clock=campusClock();
+  if(clock.date!==today){
+    today=clock.date;selectedDate='';browseDate='';openOnly=true;
+    attempted.clear();liveItems.clear();statusText.clear();
+    if($('sheet').open)$('sheet').close();
+    if(state.done){render();syncSchedule();}
+    return;
+  }
+  if(previous.minute===clock.minute || !['today','menu'].includes(stage) || menuDate()!==today)return;
+  if($('campusTime'))$('campusTime').textContent=clock.time;
+  if($('itemHours') && $('sheet').open && activeItem){
+    $('itemHours').textContent=dateLabel(today)+' · '+venueService(activeItem.venueId,today,clock).label;
+  }
+  const boundary=waterloo.venues.some(v=>venueService(v,today,previous).label!==venueService(v,today,clock).label);
+  if(boundary)render();
 }
 window.addEventListener('dailyserving:back',e=>{if(navigateBack())e.preventDefault();});
 window.addEventListener('focus',checkDay);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay();});setInterval(checkDay,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay();});
+function tick(){checkDay();setTimeout(tick,60000-Date.now()%60000);}
+setTimeout(tick,60000-Date.now()%60000);
 window.addEventListener('storage',e=>{if(e.key===settingsKey){state=read();selectedPlan=state.plan;selectedSchool=state.done?uw:null;if($('sheet').open)$('sheet').close();go(state.done?'today':'school');}});
 render();
 if(state.done)syncSchedule();

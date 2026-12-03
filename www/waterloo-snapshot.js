@@ -80,7 +80,12 @@ export default {
      "Closed"
     ]
    ],
-   "checked": "2026-12-03"
+   "checked": "2026-12-03",
+   "subwayOnly": [
+    "2026-12-21",
+    "2026-12-22",
+    "10:00 am - 4:00 pm"
+   ]
   },
   {
    "id": "ceit-cafe",
@@ -553,6 +558,11 @@ export default {
    ],
    "exceptions": [
     [
+     "2026-12-21",
+     "2026-12-22",
+     "10:00 am - 4:00 pm"
+    ],
+    [
      "2026-12-12",
      "2026-12-13",
      "10:00 am - 7:30 pm"
@@ -827,7 +837,8 @@ export default {
      "Closed"
     ]
    ],
-   "checked": "2026-12-03"
+   "checked": "2026-12-03",
+   "dailyBreak": "12:00pm - 3:00pm"
   }
  ],
  "dishes": {

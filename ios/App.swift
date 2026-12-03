@@ -1,0 +1,106 @@
+import SwiftUI
+import WebKit
+import UniformTypeIdentifiers
+
+@main
+struct DailyServingApp: App {
+    var body: some Scene {
+        WindowGroup { PlannerView().background(Color(red: 1, green: 0.97, blue: 0.98)) }
+    }
+}
+
+struct PlannerView: UIViewRepresentable {
+    func makeCoordinator() -> Browser { Browser() }
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(context.coordinator, forURLScheme: "dailyserving")
+        let web = WKWebView(frame: .zero, configuration: configuration)
+        web.navigationDelegate = context.coordinator
+        web.uiDelegate = context.coordinator
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.allowsBackForwardNavigationGestures = true
+        web.load(URLRequest(url: URL(string: "dailyserving://dailyserving.local/index.html")!))
+        return web
+    }
+    func updateUIView(_ web: WKWebView, context: Context) {}
+}
+
+final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchemeHandler, URLSessionTaskDelegate {
+    private var pending = [ObjectIdentifier: URLSessionDataTask]()
+    private lazy var session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.httpCookieStorage = nil
+        config.urlCache = nil
+        config.timeoutIntervalForRequest = 12
+        return URLSession(configuration: config, delegate: self, delegateQueue: .main)
+    }()
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if url.scheme == "dailyserving" && url.host == "dailyserving.local" {
+            decisionHandler(.allow)
+        } else {
+            if url.scheme == "https" && action.navigationType == .linkActivated { UIApplication.shared.open(url) }
+            decisionHandler(.cancel)
+        }
+    }
+
+    // A source link using target="_blank" must open outside the app.
+    func webView(_ webView: WKWebView, createWebViewWith config: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url, url.scheme == "https" { UIApplication.shared.open(url) }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url, url.host == "dailyserving.local", task.request.httpMethod == "GET" else {
+            task.didFailWithError(URLError(.unsupportedURL)); return
+        }
+        if url.path.hasPrefix("/waterloo/") { loadWaterloo(url, into: task); return }
+        let root = Bundle.main.bundleURL.appendingPathComponent("www", isDirectory: true)
+        let file = root.appendingPathComponent(url.path == "/" ? "index.html" : url.path).standardizedFileURL
+        guard file.path.hasPrefix(root.path + "/"), let bytes = try? Data(contentsOf: file) else {
+            task.didFailWithError(URLError(.fileDoesNotExist)); return
+        }
+        let types = ["js":"text/javascript", "mjs":"text/javascript", "json":"application/json", "woff2":"font/woff2"]
+        let mime = types[file.pathExtension] ?? UTType(filenameExtension: file.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+        send(bytes, type: mime, url: url, into: task)
+    }
+
+    private func send(_ bytes: Data, type: String, url: URL, into task: WKURLSchemeTask) {
+        let headers = ["Content-Type": type, "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*"]
+        task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!)
+        task.didReceive(bytes)
+        task.didFinish()
+    }
+
+    private func loadWaterloo(_ localURL: URL, into task: WKURLSchemeTask) {
+        let path = String(localURL.path.dropFirst("/waterloo".count))
+        let query = localURL.query ?? ""
+        let menu = path == "/food-services/daily-menu" && query.range(of: #"^date=\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil
+        let reference = ["/food-services/locations-and-hours", "/important-dates/undergraduate/2026-2027/final-examinations-end"].contains(path) && query.isEmpty
+        guard menu || reference, let remote = URL(string: "https://uwaterloo.ca" + path + (query.isEmpty ? "" : "?" + query)) else {
+            task.didFailWithError(URLError(.badURL)); return
+        }
+        let key = ObjectIdentifier(task)
+        let request = session.dataTask(with: remote) { [weak self] data, response, error in
+            guard let self = self, self.pending.removeValue(forKey: key) != nil else { return }
+            guard let bytes = data, bytes.count <= 4_000_000,
+                  (response as? HTTPURLResponse)?.statusCode == 200 else {
+                task.didFailWithError(error ?? URLError(.badServerResponse)); return
+            }
+            self.send(bytes, type: "text/plain", url: localURL, into: task)
+        }
+        pending[key] = request
+        request.resume()
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
+        pending.removeValue(forKey: ObjectIdentifier(task))?.cancel()
+    }
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}

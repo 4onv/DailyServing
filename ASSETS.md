@@ -31,4 +31,4 @@ OpenAI ImageGen produced the sample lunch scene in `www/assets/lunch.webp` and t
 
 The headings use Barlow Condensed by Jeremy Tribby. The interface text uses Source Sans 3 by Adobe. Both are bundled locally under the SIL Open Font License 1.1. [Barlow Condensed license](www/assets/display-license.txt) · [Source Sans 3 license](www/assets/body-license.txt)
 
-The DailyServing mark in `www/assets/mark.svg` is project artwork.
+The Meal Ticket is DailyServing’s original mark. A fork is cut into a tilted cafeteria ticket, drawn in burgundy (`#542C37`) on a butter-coloured tile (`#F5E6C5`). The app header, loading screen, and platform icons share this artwork. [Transparent master](design/logo-concepts/B-meal-ticket.svg) · [App icon](www/assets/mark.svg)

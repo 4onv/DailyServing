@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Meal Ticket</title>
+  <desc id="desc">A tilted cafeteria ticket with two punched ends and a three-tined fork cut into its lower edge.</desc>
+  <path fill="#542c37" transform="rotate(-10 128 128)" d="
+    M42 64 H214 Q231 64 231 81 V106
+    C208 106 208 146 231 146 V175 Q231 192 214 192
+    H141 L138 151 C155 146 166 137 166 120 V88
+    Q166 80 158 80 Q150 80 150 88 V114
+    Q150 121 143 121 Q136 121 136 114 V88
+    Q136 80 128 80 Q120 80 120 88 V114
+    Q120 121 113 121 Q106 121 106 114 V88
+    Q106 80 98 80 Q90 80 90 88 V120
+    C90 137 101 146 118 151 L115 192 H42
+    Q25 192 25 175 V146 C48 146 48 106 25 106 V81
+    Q25 64 42 64 Z"/>
+</svg>

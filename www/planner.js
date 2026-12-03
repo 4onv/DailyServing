@@ -37,6 +37,13 @@ export function allocate(balance,days,spent=0) {
   const later=days.length-1;
   return days.map((date,i)=>({date,cents:i===0?first:Math.floor(remaining/later)+(i<=remaining%later?1:0)}));
 }
+export function matchesFoodPreferences(item, preferences) {
+  if (preferences.mild && !['likely-mild','mild'].includes(item.spice)) return false;
+  const tags = item.tags ?? [];
+  if (preferences.vegan) return tags.includes('vegan');
+  return !preferences.vegetarian || tags.includes('vegetarian') || tags.includes('vegan');
+}
+
 export function parseMoney(value) {
   const text=String(value).trim();
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(text)) return null;

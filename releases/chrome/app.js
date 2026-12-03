@@ -1,6 +1,6 @@
 import { schools, schoolDirectorySource } from './schools.js';
 import { waterloo, fetchDailyMenu, venueService, isItemOffered, refreshWaterlooSchedule, mealFundDebit } from './waterloo.js';
-import { campusClock, campusDate, dateLabel, diningDays, allocate, money, parseMoney } from './planner.js';
+import { matchesFoodPreferences, campusClock, campusDate, dateLabel, diningDays, allocate, money, parseMoney } from './planner.js';
 import { campusBuildings, venueBuildingCodes, campusBounds } from './campus-data.js';
 import { nearbyMeals, campusFix, hasMobileLocation } from './campus-nearby.js';
 import { campusMapView, mountCampusMap, unmountCampusMap } from './campus-map-view.js';
@@ -20,7 +20,7 @@ let clock=campusClock(), today=clock.date;
 let browseDate='', openOnly=true;
 let mapOrigin=null, mapRequest=0, locating=false, locationMessage='', mapMounted=false;
 const defaultTerm=()=>terms.find(t=>today<=t.end)||terms.at(-1);
-const fresh=()=>({plan:'B',term:defaultTerm().id,balance:0,weekends:false,holidays:true,mild:false,vegetarian:false,meals:2,done:false});
+const fresh=()=>({plan:'B',term:defaultTerm().id,balance:0,weekends:false,holidays:true,mild:false,vegetarian:false,vegan:false,meals:2,done:false});
 function read() {
   try {
     const p=JSON.parse(localStorage.getItem(settingsKey));
@@ -136,9 +136,7 @@ function cards(date,at=clock) {
     seen.add(key);return true;
   });
 }
-function matches(item) {
-  return (!state.mild || ['likely-mild','mild'].includes(item.spice)) && (!state.vegetarian || (item.tags||[]).some(t=>['vegetarian','vegan'].includes(t)));
-}
+const matches=item=>matchesFoodPreferences(item,state);
 const charge=item=>item.price==null?null:mealFundDebit(plan(state.plan),Math.round(item.price*100));
 const foodPhotos = {
   "Breakfast Bagel": "breakfast-bagel",
@@ -234,8 +232,8 @@ function profile() {
     <div class="lightBox profileBalance"><span>WatCard balance</span><b>${money(state.balance)}</b>${button('edit','Edit plan or balance','textBtn')}</div>
     <div class="section"><h2>Dining days</h2></div>${setting('weekends','Exclude weekends')}${setting('holidays','Exclude university holidays')}
     <div class="formGroup"><label for="meals">Purchases per dining day</label><select id="meals">${[1,2,3,4].map(n=>`<option ${n===state.meals?'selected':''}>${n}</option>`).join('')}</select></div>
-    <div class="section"><h2>Food preferences</h2></div>${setting('mild','Avoid spicy dishes')}${setting('vegetarian','Vegetarian picks')}
-    <p class="fine">Tags use dish descriptions. Ask staff about allergens.</p>
+    <div class="section"><h2>Food preferences</h2></div>${setting('vegan','Vegan picks')}${setting('vegetarian','Vegetarian picks')}${setting('mild','Avoid spicy dishes')}
+    <p class="fine">Vegan picks use Waterloo’s vegan menu label. Vegetarian picks include vegan dishes. Ask staff about allergens.</p>
     ${button('sources','Sources and photo credits','secondary spaced')}${button('schools','Explore other campuses','textBtn spaced')}`;
 }
 function spending() {

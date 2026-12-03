@@ -5,14 +5,27 @@ export {fetchDailyMenu} from './waterloo-feed.js';
 const uw = 'https://uwaterloo.ca';
 const valuePicks = uw + '/food-services/blog/affordable-meal-deals-value-picks';
 const planPage = uw + '/food-services/traditional-residence-meal-plans';
+const suitePlansPage = uw + '/food-services/suite-style-residence-meal-plans';
 
-// The plan issuer's 2026/27 table is internally consistent for all three plans.
-// Funds are spendable meal-plan credit, separate from Flex and fees.
+// Waterloo's 2026–27 terms split the food portion equally between meal funds and overhead.
+const tiers = [
+  {tier:'A', funds:2190, total:4600},
+  {tier:'B', funds:1900, total:4020},
+  {tier:'C', funds:1610, total:3440},
+  {tier:'D', funds:1265, total:2750},
+  {tier:'E', funds:1000, total:2220}
+];
 const plans = [
-  {id:'A', name:'Traditional A', funds:2190, total:4600},
-  {id:'B', name:'Traditional B', funds:1900, total:4020},
-  {id:'C', name:'Traditional C', funds:1610, total:3440}
-].map(plan => ({...plan, overhead:plan.funds, flex:100, fee:120, reduction:0.5, source:planPage}));
+  ...tiers.slice(0,3).map(t => ({...t, id:t.tier, family:'traditional', name:'Traditional '+t.tier, source:planPage})),
+  ...tiers.map(t => ({...t, id:'advantage-'+t.tier, family:'advantage', name:'Advantage '+t.tier, source:suitePlansPage}))
+].map(p => ({...p, overhead:p.funds, flex:100, fee:120, reduction:0.5}));
+
+// Input is the eligible posted food price before HST, in cents. Receipts already
+// show the final debit and should be recorded directly.
+export function mealFundDebit(plan, priceCents) {
+  if (!Number.isSafeInteger(priceCents) || priceCents < 0) return null;
+  return Math.round(priceCents * (1 - plan.reduction));
+}
 
 // Dining horizon runs from classes beginning through the last scheduled final.
 // Reading weeks are not holidays. A venue may operate on a university holiday.
@@ -46,7 +59,9 @@ export const waterloo = {
   id:'waterloo', name:'University of Waterloo', currency:'CAD', zone:'America/Toronto',
   verified:'2026-12-03', plans, terms, venues:snapshot.venues, items, dailySnapshot,
   sources:{
-    plans:planPage, menu:menuUrl, prices:valuePicks, hours:hoursUrl, exams:examsUrl,
+    plans:planPage, suitePlans:suitePlansPage, offCampusPlans:uw+'/food-services/campus-meal-plans',
+    planTerms:uw+'/food-services/meal-plan-terms-and-conditions',
+    menu:menuUrl, prices:valuePicks, hours:hoursUrl, exams:examsUrl,
     starts:uw + '/important-dates/undergraduate/2026-2027/classes-begin',
     holidays:uw + '/secretariat/sites/default/files/uploads/documents/2025-06-16-sgrc-open-v3-june-16-2025_part3_1.pdf#page=36'
   }

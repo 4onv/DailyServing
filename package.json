@@ -1,8 +1,10 @@
 {
   "name": "dailyserving",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "type": "module",
   "scripts": {
+    "test": "node --test tests/*.test.mjs",
     "extension": "node scripts/build-extension.mjs",
     "android": "powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/build-android.ps1",
     "package": "powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/package-release.ps1"

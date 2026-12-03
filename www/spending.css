@@ -1,0 +1,78 @@
+.spendingHeading {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px; margin: 12px 0 18px;
+}
+.addMealButton { width: auto; min-height: 44px; padding-inline: 16px }
+.spendingPanel {
+  padding: 14px 16px 0; overflow: hidden;
+  background: linear-gradient(135deg, #383a35f5, #292a27fa);
+  border: 1px solid #ffffff29; border-radius: 10px;
+}
+.spendingControls, .spendingPace, .spendingTop, .journalDayTitle {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px;
+}
+.spendingControls > span { font-size: .87rem; color: var(--muted) }
+.spendingRange { display: inline-flex; padding: 2px; border: 1px solid #ffffff24; border-radius: 6px; background: #242521 }
+.spendingRange button { min-height: 40px; padding: 4px 10px; font-weight: 600; font-size: .85rem; border-radius: 4px }
+.spendingRange button[aria-pressed="true"] { background: var(--soft); color: var(--accent); box-shadow: inset 0 0 0 1px #ffffff18 }
+.spendingTotal { display: grid; margin: 17px 0 15px }
+.spendingTotal > span { color: var(--muted); font-size: .94rem }
+.spendingTotal > strong {
+  display: block; color: var(--ink); font: 600 clamp(2.75rem,12vw,3.65rem)/1.08 "Barlow Condensed", sans-serif;
+  letter-spacing: -.02em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+.spendingTotal p { color: var(--muted); font-size: .89rem; margin-top: 3px }
+.spendingChart { margin: 0 0 15px }
+.spendingChart figcaption { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); gap: 7px; margin-bottom: 6px }
+.spendingBars {
+  display: flex; height: 58px; gap: 2px; padding-inline: 1px;
+  border-block: 1px solid #ffffff24;
+  background: linear-gradient(to bottom, transparent calc(50% - .5px), #ffffff0f 50%, transparent calc(50% + .5px));
+}
+.spendingBarSlot { flex: 1; min-width: 0; display: flex; align-items: end; justify-content: center }
+.spendingBarSlot span { display: block; width: 100%; max-width: 24px; background: var(--accent); border-radius: 2px 2px 0 0 }
+.spendingBarSlot span.hasSpend { min-height: 1px }
+.spendingTicks { display: flex; justify-content: space-between; color: var(--muted); font-size: .73rem; margin: 3px 0 0 }
+.weekdayTicks span { flex: 1; min-width: 0; text-align: center }
+.spendingPace { margin: 0 -16px; border-top: 1px solid #ffffff25; padding: 10px 16px; font-size: .88rem; color: var(--muted) }
+.spendingPace b, .spendingPace strong { color: var(--ink); font-weight: 640; font-variant-numeric: tabular-nums }
+.spendingTop {
+  padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .88rem; color: var(--muted);
+}
+.spendingTop span { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.spendingTop strong, .spendingTop b { color: var(--ink); font-weight: 600 }
+.journalTitle { margin: 24px 0 12px }
+.journalDay + .journalDay { margin-top: 22px }
+.journalDayTitle { padding: 7px 10px; background: var(--soft); border-radius: 4px }
+.journalDayTitle h3, .journalDayTitle span { font: 600 .9rem/1.2 "Source Sans 3", sans-serif; color: var(--muted); letter-spacing: 0 }
+.journalItem {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 50px; text-align: left;
+  padding: 10px 3px; border-bottom: 1px solid var(--line);
+}
+.journalItemText { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.24 }
+.journalItemText strong, .journalItemText small { display: block }
+.journalItemText strong { font-weight: 600 }
+.journalItemText small { margin-top: 2px }
+.journalItemAmount { font-variant-numeric: tabular-nums; font-weight: 620 }
+.journalItem svg { color: var(--muted) }
+.journalLegacy { padding-right: 25px }
+.journalEmpty { color: var(--muted); padding-bottom: 12px }
+.mealEntryForm { display: grid; gap: 13px }
+.mealEntryForm .input { scroll-margin-block: 15px }
+.mealEntryForm > div label small { color: var(--muted); font-weight: 400 }
+.mealFormPair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px }
+.mealDeduction {
+  display: flex; gap: 10px; align-items: start; margin: 0; padding: 10px 0 3px;
+  border-top: 1px solid var(--line); cursor: pointer; font-weight: 600;
+}
+.mealDeduction input { margin: 3px 0 0; flex: none; width: 18px; height: 18px; accent-color: var(--action) }
+.mealDeduction small { display: block; margin-top: 2px; font-weight: 450 }
+.mealDeduction[hidden] { display: none }
+.mealEntryForm .error:empty { display: none }
+.removeMealButton { justify-self: center; min-height: 44px; color: #ffc7bb; text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 350px) {
+  .spendingPanel { padding-inline: 12px }
+  .spendingPace { margin-inline: -12px; padding-inline: 12px }
+  .spendingRange button { padding-inline: 8px }
+  .mealFormPair { grid-template-columns: 1fr }
+}

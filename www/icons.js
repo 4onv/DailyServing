@@ -1,4 +1,5 @@
 const shapes={
+ chart:'<path d="M3 3v17h18M7 16v-4m5 4V6m5 10V9"/>',
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/>',
  close:'<path d="m6 6 12 12M18 6 6 18"/>',
  campus:'<path d="m2 9 10-5 10 5-10 5-10-5Zm4 2v6c4 3 8 3 12 0v-6m3-1v7"/>',

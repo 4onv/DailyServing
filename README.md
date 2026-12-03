@@ -4,9 +4,9 @@
 
 A Waterloo residence student has $240 left on their WatCard and twenty days until the end of exams. They’re standing in Village 1. Can they afford lunch at Mudie’s today and still have enough for dinner next week?
 
-DailyServing helps them decide. Enter the remaining meal funds, choose the days you eat on campus, and see what a specific dish would leave in your balance. The Android app and Chrome side panel share the same planner.
+DailyServing helps them decide. Enter the remaining meal funds, pick a dish, and confirm the debit on the receipt. The planner updates what you can spend tomorrow and keeps a day-by-day meal log. The Android app and Chrome side panel share the same planner.
 
-![Campus selection, daily allowance, Waterloo dining hours and the estimated debit for a Tomato Grilled Cheese](releases/DailyServing-preview.webp)
+![Waterloo Advantage plan selection, daily allowance, a meal receipt and the spending journal](releases/DailyServing-preview.webp)
 
 ## Try it
 
@@ -16,13 +16,31 @@ DailyServing helps them decide. Enter the remaining meal funds, choose the days 
 | Android 8+ | [Download the demo APK](releases/DailyServing-debug.apk?raw=true) and install it on a device with a current Android System WebView. |
 | iPhone or iPad | Open the [iOS project](ios/) in Xcode 16+ on a Mac and run it on an iOS 16+ simulator. |
 
-Choose the **Waterloo demo**, select **Traditional C**, and use the **$240 sample balance**. Each installation saves the balance and purchases on that device. [2½-minute walkthrough](DEMO.md) · [Build and installation instructions](INSTALL.md)
+Choose the **Waterloo demo**, select a residence plan, and use the **$240 sample balance**. An MKV or off-campus student can choose **Advantage E**. A Village 1 student can choose **Traditional C**. Each installation saves the balance and purchases on that device. [2½-minute walkthrough](DEMO.md) · [Build and installation instructions](INSTALL.md)
 
 ## One lunch, in dollars
 
 On December 3, 2026, a student eating on campus every day through December 22 has **$12 in meal funds per day**. Excluding weekends leaves 14 dining days and raises the first day’s allowance to **$17.15**. The example uses Waterloo’s local date and its published final exam end date. [Academic calendar](https://uwaterloo.ca/important-dates/undergraduate/2026-2027/final-examinations-end)
 
 Waterloo lists a **Tomato Grilled Cheese at Mudie’s** for **$7.99** in its fall Value Picks. On an active traditional plan, eligible purchases receive a 50% reduction, so the estimated WatCard debit is **$4.00**. In the $12 example that leaves **$8 for the day** and **$236 in the account**. When a kitchen publishes a dish without a price, the student can enter the counter price to make the same comparison. [Waterloo Value Picks](https://uwaterloo.ca/food-services/blog/affordable-meal-deals-value-picks) · [Traditional residence plan terms](https://uwaterloo.ca/food-services/traditional-residence-meal-plans)
+
+## Waterloo plans
+
+Students in traditional residences can choose Traditional A–C. Students living in Mackenzie King Village (MKV), other suite residences, or off campus can choose an optional Advantage plan. The table gives the Food Services rates for a four-month term in 2026–27. Each total includes $100 in Flex Dollars, a $120 fee and an overhead deduction equal to the spendable meal funds. [Suite-style plans](https://uwaterloo.ca/food-services/suite-style-residence-meal-plans) · [Off-campus plans](https://uwaterloo.ca/food-services/campus-meal-plans)
+
+| Plan | Term cost | Spendable meal funds |
+| --- | ---: | ---: |
+| Traditional A or Advantage A | $4,600 | $2,190 |
+| Traditional B or Advantage B | $4,020 | $1,900 |
+| Traditional C or Advantage C | $3,440 | $1,610 |
+| Advantage D | $2,750 | $1,265 |
+| Advantage E | $2,220 | $1,000 |
+
+## Spending
+
+Open **Spending → Log a meal** to record what you ate, the date, the receipt amount and an optional location. Choose how you paid. An earlier WatCard receipt can be marked as already included in your balance. Meals paid another way appear in spending history while your WatCard allowance stays available for campus food.
+
+The 7-day and 30-day views show daily spending, total logged, average per meal and the location where you spent the most. The journal keeps older dates and lets you correct or delete an entry. History stays on the device. Profiles upgraded from the previous release retain the purchase total that version saved, labeled as earlier purchases.
 
 ## How it works
 
@@ -35,4 +53,4 @@ Waterloo lists a **Tomato Grilled Cheese at Mudie’s** for **$7.99** in its fal
 
 Manish Shrestha’s **BudgetSmart**, the winner of KOI’s Web Micro-Apps hackathon, inspired the student-budgeting idea. It grouped spending and showed scores. Our contribution is the step before a purchase, when a student needs to choose a dish at a particular counter. We built the campus planner, Waterloo data integration, item-by-item debit preview and device interfaces. Codex assisted with research, implementation, testing and visual design. [BudgetSmart winner announcement](https://engage.koi.edu.au/t126-no-code-hackathon-web-micro-apps-with-ai-recap/) · [Artwork, fonts and asset credits](ASSETS.md)
 
-Waterloo’s traditional residence plans A, B and C are the working pilot. Other Canadian schools appear in the campus directory. Next we’d test estimates against volunteer students’ receipts and add another campus once we can verify its plan rules, hours and prices. DailyServing is an independent student project. [Canadian school directory](https://www.cicic.ca/869/do_an_advanced_search_in_the_directory_of_educational_institutions_in_canada.canada?t=1,2,3,4) · [Event submission guidelines](https://devwoc.devpost.com/)
+Waterloo’s Traditional and Advantage plans are the working pilot. Other Canadian schools appear in the campus directory. Next we’d test estimates against volunteer students’ receipts and add another campus once we can verify its plan rules, hours and prices. DailyServing is an independent student project. [Canadian school directory](https://www.cicic.ca/869/do_an_advanced_search_in_the_directory_of_educational_institutions_in_canada.canada?t=1,2,3,4) · [Event submission guidelines](https://devwoc.devpost.com/)

@@ -1,8 +1,10 @@
 import { schools, schoolDirectorySource } from './schools.js';
-import { waterloo, fetchDailyMenu, venueService, isItemOffered, refreshWaterlooSchedule } from './waterloo.js';
+import { waterloo, fetchDailyMenu, venueService, isItemOffered, refreshWaterlooSchedule, mealFundDebit } from './waterloo.js';
 import { campusClock, campusDate, dateLabel, diningDays, allocate, money, parseMoney } from './planner.js';
 import { icon } from './icons.js';
 import { credits } from './credits.js';
+import { withMealHistory, addMeal, editMeal, removeMeal, rebaseMealBalance, daySpending } from './meal-history.js';
+import { spendingView, mealForm, readMealForm, syncMealFormDate } from './spending-view.js';
 
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,31 +15,58 @@ const uw=schools.find(s=>s.id==='waterloo');
 let clock=campusClock(), today=clock.date;
 let browseDate='', openOnly=true;
 const defaultTerm=()=>terms.find(t=>today<=t.end)||terms.at(-1);
-const fresh=()=>({plan:'B',term:defaultTerm().id,balance:0,weekends:false,holidays:true,mild:false,vegetarian:false,meals:2,spentDate:'',spent:0,purchases:0,done:false});
+const fresh=()=>({plan:'B',term:defaultTerm().id,balance:0,weekends:false,holidays:true,mild:false,vegetarian:false,meals:2,done:false});
 function read() {
   try {
     const p=JSON.parse(localStorage.getItem(settingsKey));
-    if (p && p.done && Number.isSafeInteger(p.balance) && p.balance>=0 && terms.some(t=>t.id===p.term) && waterloo.plans.some(a=>a.id===p.plan)) return {...fresh(),...p};
+    if (p && p.done && Number.isSafeInteger(p.balance) && p.balance>=0 && terms.some(t=>t.id===p.term) && waterloo.plans.some(a=>a.id===p.plan)) return withMealHistory({...fresh(),...p});
   } catch {}
-  return fresh();
+  return withMealHistory(fresh());
 }
 let state=read(),stage=state.done?'today':'school',selectedSchool=state.done?uw:null,selectedDate='',venueFilter='',activeItems=[],liveItems=new Map(),pending=new Map(),statusText=new Map();
 let selectedPlan=state.plan, toastTimer,schoolLimit=40,activeItem;
+let spendingRange=7, editingMeal=null, setupBaseline=null;
 const attempted=new Map();
 const term=()=>terms.find(t=>t.id===state.term)||defaultTerm();
-const plan=()=>waterloo.plans.find(p=>p.id===selectedPlan)||waterloo.plans[0];
+const plan=(id=selectedPlan)=>waterloo.plans.find(p=>p.id===id)||waterloo.plans[0];
 const venue=id=>waterloo.venues.find(v=>v.id===id);
 const days=()=>diningDays(term(),today,state);
 function budget() {
   const d=days();
-  const spent=d[0]===today&&state.spentDate===today?state.spent:0;
+  const spent=d[0]===today?daySpending(state,today,'watcard').cents:0;
   return allocate(state.balance,d,spent);
 }
 function toast(message) {
   $('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3400);
 }
-function save(){try{localStorage.setItem(settingsKey,JSON.stringify(state))}catch{toast('Device storage is unavailable. Changes last for this session.');}}
-function go(page){if($('sheet').open)$('sheet').close();stage=page;render();window.scrollTo(0,0);$('main').focus({preventScroll:true});}
+async function persistProfile(change) {
+  // Each window applies its change to the newest saved profile inside the lock.
+  function commit() {
+    const next = change(read());
+    try {localStorage.setItem(settingsKey,JSON.stringify(next));}
+    catch {throw new Error('Couldn’t save on this device. Check available storage and try again.');}
+    state=next;
+  }
+  if (navigator.locks?.request) await navigator.locks.request(settingsKey,commit);
+  else commit();
+}
+function mealId() {return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');}
+function checkEntry(current,expected) {
+  const latest=current.entries.find(entry=>entry.id===expected.id);
+  if (!latest || JSON.stringify(latest)!==JSON.stringify(expected)) throw new Error('This meal changed in another window. Reopen it to see the latest entry.');
+}
+async function submitChange(control, change, success, errorField) {
+  if (control.disabled) return;
+  control.disabled=true;
+  try {
+    await persistProfile(change);
+    success();
+  } catch (err) {
+    if(errorField?.isConnected) errorField.textContent=err.message;
+    else toast(err.message);
+  } finally {control.disabled=false;}
+}
+function go(page){if(page==='balance')setupBaseline={balance:state.balance,term:state.term,plan:state.plan};if($('sheet').open)$('sheet').close();stage=page;render();window.scrollTo(0,0);$('main').focus({preventScroll:true});}
 function theme() {
   const school = selectedSchool;
   document.body.dataset.stage = stage;
@@ -73,13 +102,21 @@ function preview(){
 }
 function plans(){
   const p=plan();
-  return `${back()}<div class="setupHeading"><h1>Your meal plan</h1><p>Traditional residence plans, 2026–27</p></div>
-  <div class="planList">${waterloo.plans.map(opt=>`<button data-plan="${safe(opt.id)}" aria-pressed="${opt.id===p.id}" class="planChoice ${opt.id===p.id?'selected':''}"><span class="planLetter">${safe(opt.id)}</span><span class="grow"><b>Traditional ${safe(opt.id)}</b><br><small>${money(opt.funds*100)} meal funds</small></span><span class="radio"></span></button>`).join('')}</div>
-  <details><summary>What’s included in plan ${safe(p.id)}?</summary><div class="lightBox">${[['Term cost',p.total],['Meal funds',p.funds],['Flex Dollars',p.flex],['Overhead',p.overhead],['Administration',p.fee]].map(([k,v])=>`<div class="line"><span>${k}</span><b>${money(v*100)}</b></div>`).join('')}</div>${source('https://uwaterloo.ca/food-services/traditional-residence-meal-plans','Waterloo plan details')}</details>
+  const familyPlans=waterloo.plans.filter(opt=>opt.family===p.family);
+  return `${back()}<div class="setupHeading"><h1>Your meal plan</h1><p>Waterloo meal plans, 2026–27</p></div>
+  <div class="formGroup"><label for="planFamily">Where do you live?</label><select id="planFamily">
+    <option value="traditional" ${p.family==='traditional'?'selected':''}>Traditional residence (V1, REV, CMH)</option>
+    <option value="advantage" ${p.family==='advantage'?'selected':''}>Suite residence (e.g. MKV) or off campus</option>
+  </select></div>
+  <div class="planList">${familyPlans.map(opt=>`<button data-plan="${safe(opt.id)}" aria-pressed="${opt.id===p.id}" class="planChoice ${opt.id===p.id?'selected':''}"><span class="planLetter">${safe(opt.tier)}</span><span class="grow"><b>${safe(opt.name)}</b><small>${money(opt.funds*100)} meal funds</small></span><span class="radio"></span></button>`).join('')}</div>
+  <details><summary>What’s included in ${safe(p.name)}?</summary><div class="lightBox">${[['Term cost',p.total],['Meal funds',p.funds],['Flex Dollars',p.flex],['Overhead',p.overhead],['Administration',p.fee]].map(([k,v])=>`<div class="line"><span>${k}</span><b>${money(v*100)}</b></div>`).join('')}</div>
+  <p>On an active plan, half of an eligible food purchase comes from meal funds and half from prepaid overhead. These purchases are HST-exempt.</p>
+  <p class="note">Unused meal funds carry forward while enrolled. Their price reduction and tax exemption carry forward with a new plan in the same academic year.</p>
+  <p>${source(p.source,p.family==='advantage'?'Waterloo suite plans':'Waterloo residence plans')}${p.family==='advantage'?' · '+source(waterloo.sources.offCampusPlans,'Off-campus plans'):''} · ${source(waterloo.sources.planTerms,'Plan terms')}</p></details>
   ${button('balance','Continue')}`;
 }
 function balanceScreen(){
-  return `${back()}<div class="setupHeading"><h1>What’s left?</h1><p>Enter your WatCard meal funds, excluding Flex Dollars.</p></div>
+  return `${back()}<div class="setupHeading"><h1>What’s left?</h1><p>${safe(plan().name)} · Enter your meal funds, excluding Flex Dollars.</p></div>
   <form id="setup"><label for="balance">Meal-plan balance (CAD)</label><div class="cash"><span>$</span><input id="balance" name="balance" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" required value="${state.done?(state.balance/100).toFixed(2):''}"></div>
   ${button('sample','Use the $240 sample','textBtn')}
   <div class="formGroup"><label for="term">Planning term</label><select id="term">${terms.map(t=>`<option value="${safe(t.id)}" ${t.id===state.term?'selected':''}>${safe(t.name)} · through ${dateLabel(t.end)}</option>`).join('')}</select></div>
@@ -97,7 +134,7 @@ function cards(date,at=clock) {
 function matches(item) {
   return (!state.mild || ['likely-mild','mild'].includes(item.spice)) && (!state.vegetarian || (item.tags||[]).some(t=>['vegetarian','vegan'].includes(t)));
 }
-const charge=item=>item.price==null?null:Math.round(Number(item.price)*100/2);
+const charge=item=>item.price==null?null:mealFundDebit(plan(state.plan),Math.round(item.price*100));
 const foodPhotos = {
   "Breakfast Bagel": "breakfast-bagel",
   "Tomato Grilled Cheese": "tomato-grilled-cheese",
@@ -139,19 +176,20 @@ function todayView() {
   const b=budget();
   if (!b.length) return `<h1>Dining plan</h1>${note(today>term().end?'This term has ended. Pick a new term to plan your next meal.':'No dining days remain with these settings.')}<div class="metric"><div>Meal balance</div><div class="value">${money(state.balance)}</div></div>${button('edit','Update plan','primary spaced')}`;
   const alloc=selectedAllocation(), day=alloc.date;
-  const purchases=Math.max(0,state.meals-(state.spentDate===day?state.purchases:0));
+  const logged=daySpending(state,day,'watcard');
+  const purchases=Math.max(0,state.meals-logged.count);
   const cap=purchases?Math.floor(alloc.cents/purchases):0;
   const ideas=recommended(day,cap).slice(0,3);
   const specials=cards(day).filter(i=>matches(i)&&i.price==null).slice(0,2);
   return `<div class="servingHeading"><h1>${day===today?'Today’s serving':'Daily serving'}</h1>
     <div class="dayPicker">${icon('calendar',16)}<label for="viewDay">${dateLabel(day,{weekday:'short',month:'short',day:'numeric'})}</label>${icon('right',14)}
     <select id="viewDay" aria-label="Daily allocation date">${b.map(d=>`<option value="${d.date}" ${d.date===day?'selected':''}>${dateLabel(d.date,{weekday:'short',month:'short',day:'numeric'})} · ${money(d.cents)}</option>`).join('')}</select></div></div>
-    <section class="budgetPanel"><div class="metric"><div><span>Daily allowance</span><div class="value">${money(alloc.cents)}</div></div>${daysRing(b.length)}</div>
+    <section class="budgetPanel"><div class="metric"><div><span>${day===today && logged.cents?'Left to spend today':'Daily allowance'}</span><div class="value">${money(alloc.cents)}</div></div>${daysRing(b.length)}</div>
     <div class="two"><div><small>WatCard balance</small><b>${money(state.balance)}</b></div><div><small>Plan through</small><b>${dateLabel(term().end)}</b></div></div></section>
     <div class="section"><div><h2>Meal suggestions</h2><p class="fine">${purchases?`${money(cap)} per purchase · ${purchases} left for the day`:'Daily purchases recorded'}</p></div>${button('menu','Full menu','textBtn')}</div>
     ${ideas.length?ideas.map((item,i)=>foodRow(item,i===0)).join(''):'<p class="empty">No priced picks for this time and budget. Check the campus menu.</p>'}
     ${specials.length?`<div class="section"><h2>Dining hall specials</h2></div>${specials.map(item=>foodRow(item)).join('')}`:''}
-    <p class="note">Estimates include the 50% Traditional plan discount on eligible food.</p>`;
+    <p class="note">On an active ${safe(plan(state.plan).name)} plan, meal funds cover half the eligible food price.</p>`;
 }
 function menuView(){
   const date=menuDate();
@@ -187,7 +225,7 @@ function menuView(){
 }
 function setting(key,label){return `<label class="setting"><span class="grow">${label}</span><input type="checkbox" data-pref="${key}" ${state[key]?'checked':''}></label>`;}
 function profile() {
-  return `<div class="setupHeading"><h1>My plan</h1><p>Traditional ${safe(state.plan)} · ${safe(term().name)}</p></div>
+  return `<div class="setupHeading"><h1>My plan</h1><p>${safe(plan(state.plan).name)} · ${safe(term().name)}</p></div>
     <div class="lightBox profileBalance"><span>WatCard balance</span><b>${money(state.balance)}</b>${button('edit','Edit plan or balance','textBtn')}</div>
     <div class="section"><h2>Dining days</h2></div>${setting('weekends','Exclude weekends')}${setting('holidays','Exclude university holidays')}
     <div class="formGroup"><label for="meals">Purchases per dining day</label><select id="meals">${[1,2,3,4].map(n=>`<option ${n===state.meals?'selected':''}>${n}</option>`).join('')}</select></div>
@@ -195,11 +233,21 @@ function profile() {
     <p class="fine">Tags use dish descriptions. Ask staff about allergens.</p>
     ${button('sources','Sources and photo credits','secondary spaced')}${button('schools','Explore other campuses','textBtn spaced')}`;
 }
+function spending() {
+  const currentDays=days(), spent=daySpending(state,today,'watcard').cents;
+  const target=currentDays[0]===today ? Math.ceil((state.balance+spent)/currentDays.length) : null;
+  return spendingView(state,today,spendingRange,target);
+}
+function openMealEditor(entry) {
+  editingMeal=entry || null;
+  showSheet(entry?'Edit meal':'Log a meal',mealForm(today,entry));
+  $('mealName')?.focus({preventScroll:true});
+}
 function render(){
   theme();activeItems=[];
-  const views={school:schoolView,preview,plans,balance:balanceScreen,today:todayView,menu:menuView,profile};
+  const views={school:schoolView,preview,plans,balance:balanceScreen,today:todayView,menu:menuView,spending,profile};
   $('main').innerHTML=views[stage]();
-  $('nav').innerHTML=['today','menu','profile'].includes(stage)?[['today','tray','Serving'],['menu','menu','Menu'],['profile','sliders','My plan']].map(([key,i,label])=>`<button ${stage===key?'aria-current="page"':''} data-act="${key}">${icon(i,21)}${label}</button>`).join(''):'';
+  $('nav').innerHTML=['today','menu','spending','profile'].includes(stage)?[['today','tray','Serving'],['menu','menu','Menu'],['spending','chart','Spending'],['profile','sliders','My plan']].map(([key,i,label])=>`<button ${stage===key?'aria-current="page"':''} data-act="${key}">${icon(i,21)}${label}</button>`).join(''):'';
   if(['today','menu'].includes(stage)&&!attempted.has(menuDate()))queueMicrotask(()=>refreshMenu(false));
 }
 async function refreshMenu(force) {
@@ -238,30 +286,41 @@ function detail(item){
   const allocation=budget().find(d=>d.date===day);
   const service=venueService(loc,day,clock);
   const photo=foodPhoto(item);
+  const canRecord=day===today && allocation;
   showSheet(item.name,`${photo?`<figure class="detailPhoto"><img src="assets/photos/${photo.file}.webp" alt=""><figcaption>${photo.caption}</figcaption></figure>`:""}<p>${safe(loc?.name)} · ${safe(loc?.location)}</p>${item.station?`<p class="fine">${safe(item.station)}</p>`:''}
   <div class="infoLine">${icon('clock',18)}<span id="itemHours">${dateLabel(day)} · ${safe(service.label)}</span></div>
-  <div class="lightBox">${cost==null?`<label for="posted">Menu price at the counter (CAD)</label><input class="input" id="posted" inputmode="decimal" placeholder="Enter posted price">`:`<div class="line"><span>Published menu price</span><b>${money(Math.round(item.price*100))}</b></div>`}
+  <div class="lightBox">${cost==null?`<label for="posted">Posted food price (CAD, before tax)</label><input class="input" id="posted" inputmode="decimal" placeholder="Enter menu price">`:`<div class="line"><span>Published menu price</span><b>${money(Math.round(item.price*100))}</b></div>`}
   <div class="line"><span>Estimated WatCard debit</span><b id="debit">${cost==null?'—':money(cost)}</b></div>
+  ${canRecord?`<div class="formGroup"><label for="receiptDebit">Confirm WatCard debit (CAD)</label><input class="input" id="receiptDebit" inputmode="decimal" aria-describedby="receiptHint" placeholder="Enter receipt amount"><small id="receiptHint">Use the estimate or enter the amount on your receipt.</small><p class="error" id="receiptError" role="status"></p></div>`:''}
   <div class="line"><span>Day’s allocation after purchase</span><b id="afterDay">—</b></div>
   <div class="line"><span>Meal balance after purchase</span><b id="after">—</b></div></div>
   <p class="fine">${safe(item.spice==='likely-mild'?'Likely mild, based on description. ':item.spice==='spicy'?'Spicy. ':'Spice level unconfirmed. ')}${source(item.source||loc?.url,'University listing')}</p>
-  ${day===today && allocation?button('log','Record this purchase','primary spaced'):`<p class="notice">${day===today?'Today is outside your planned dining days.':'Preview for '+dateLabel(day)+'.'}</p>`}
-  <p class="note">Recording updates only the balance on this device. Check the actual debit on your WatCard receipt.</p>`);
+  ${canRecord?button('log','Record this purchase','primary spaced'):`<p class="notice">${day===today?'Today is outside your planned dining days.':'Preview for '+dateLabel(day)+'.'}</p>`}`);
+  const receipt=$('receiptDebit'), posted=$('posted');
+  let receiptEdited=false;
   function quote(){
-    const n=cost??(parseMoney($('posted')?.value??'')==null?null:Math.round(parseMoney($('posted').value)/2));
-    $('debit').textContent=n==null?'—':money(n);
+    const estimate=cost??mealFundDebit(plan(state.plan),parseMoney(posted?.value??''));
+    $('debit').textContent=estimate==null?'—':money(estimate);
+    if(receipt && !receiptEdited)receipt.value=estimate==null?'':(estimate/100).toFixed(2);
+    const n=receipt?parseMoney(receipt.value):estimate;
     $('after').textContent=n==null?'—':money(state.balance-n);
     $('afterDay').textContent=n==null||!allocation?'—':money(allocation.cents-n);
     const log=document.querySelector('[data-act="log"]');
-    if(log){log.disabled=n===null||n<=0||n>state.balance;log.dataset.cents=n??'';}
+    if(log){
+      log.disabled=n===null||n<=0||n>state.balance;
+      log.dataset.cents=n??'';
+      $('receiptError').textContent=n>state.balance?'This exceeds your meal balance.':receipt.value && (n==null||n<=0)?'Enter a positive debit with up to two decimal places.':'';
+    }
   }
-  if($('posted'))$('posted').oninput=quote;quote();
+  if(posted)posted.oninput=quote;
+  if(receipt)receipt.oninput=()=>{receiptEdited=true;quote();};
+  quote();
 }
 function showSources(){
   showSheet('About DailyServing',`<p>An independent student project inspired by BudgetSmart. Your balance stays on this device.</p>
     ${selectedSchool?.id==='waterloo'?'<figure class="sealPhoto"><img src="assets/photos/waterloo-seal.webp" alt="Gold University of Waterloo seal embossed on a dark cover"><figcaption>University of Waterloo seal</figcaption></figure>':''}
     <div class="section"><h2>Waterloo sources</h2></div>
-    ${[[waterloo.sources.plans,'Traditional residence plans'],[waterloo.sources.prices,'Value Picks and prices'],[waterloo.sources.hours,'Locations and opening hours'],[waterloo.sources.menu,'Daily residence menus'],[waterloo.sources.exams,'Final examination dates']].map(([url,title])=>`<p>${source(url,title)}</p>`).join('')}
+    ${[[waterloo.sources.plans,'Traditional residence plans'],[waterloo.sources.suitePlans,'Suite residence plans'],[waterloo.sources.offCampusPlans,'Off-campus plans'],[waterloo.sources.planTerms,'Meal plan terms'],[waterloo.sources.prices,'Value Picks and prices'],[waterloo.sources.hours,'Locations and opening hours'],[waterloo.sources.menu,'Daily residence menus'],[waterloo.sources.exams,'Final examination dates']].map(([url,title])=>`<p>${source(url,title)}</p>`).join('')}
     <p class="note">${source(schoolDirectorySource,'Canadian school directory')}</p>
     <details><summary>Image credits and licenses</summary>${credits()}</details>`);
 }
@@ -269,7 +328,7 @@ function navigateBack(){
   if($('sheet').open){$('sheet').close();return true;}
   if(stage==='balance'){go('plans');return true;}
   if(stage==='plans'||stage==='preview'){selectedSchool=state.done?uw:null;go(state.done?'profile':'school');return true;}
-  if(stage==='profile'||stage==='menu'){go('today');return true;}
+  if(['profile','spending','menu'].includes(stage)){go('today');return true;}
   return false;
 }
 document.addEventListener('click',e=>{
@@ -280,10 +339,37 @@ document.addEventListener('click',e=>{
     if(selectedSchool)go(selectedSchool.id==='waterloo'?(state.done?'today':'plans'):'preview');return;
   }
   if(node.hasAttribute('data-food')){const item=activeItems[Number(node.dataset.food)];if(item)detail(item);return;}
+
+  if (node.dataset.range) {
+    spendingRange=Number(node.dataset.range)===30?30:7;render();
+    document.querySelector('[data-range="'+spendingRange+'"]')?.focus();
+    return;
+  }
+  if (node.dataset.mealId) {
+    const entry=state.entries.find(row=>row.id===node.dataset.mealId);
+    if (entry) openMealEditor(entry);
+    return;
+  }
   const a=node.dataset.act;
   if(a)e.preventDefault();
   if(node.id==='headerAction'||a==='sources'){showSources();return;}
   switch(a){
+    case 'addMeal':openMealEditor();break;
+    case 'removeMeal':{
+      const entry=editingMeal;
+      if (!entry || entry.id!==node.dataset.id) break;
+      const balanceNote=entry.deduct && entry.cents ? `Your planner balance will increase by ${money(entry.cents)}.` : 'Your balance will stay the same.';
+      showSheet('Remove this meal?',`<p>${safe(entry.name)} · ${dateLabel(entry.date)}</p><p class="sub">${balanceNote}</p>${button('confirmRemoval','Remove meal')}${button('keepMeal','Keep meal','secondary spaced')}`);
+      break;
+    }
+    case 'keepMeal':if(editingMeal)openMealEditor(editingMeal);break;
+    case 'confirmRemoval':{
+      const entry=editingMeal;
+      if (!entry) break;
+      submitChange(node,p=>{checkEntry(p,entry);return removeMeal(p,entry.id);},()=>{
+        editingMeal=null;$('sheet').close();render();toast('Meal removed.');
+      });break;
+    }
     case 'close':$('sheet').close();break;
     case 'schools':schoolSearch();break;
     case 'customSchool':{
@@ -299,22 +385,36 @@ document.addEventListener('click',e=>{
       if(stage!=='menu'){browseDate='';openOnly=true;}
       go('menu');break;
     case 'menuToday':browseDate='';openOnly=true;render();break;
-    case 'balance':case 'today':case 'profile':go(a);break;
+    case 'balance':case 'today':case 'spending':case 'profile':go(a);break;
     case 'sample':$('balance').value='240.00';$('balance').focus();break;
     case 'refresh':refreshMenu(true);break;
     case 'log':{
-      const cents=Number(node.dataset.cents);
-      if(!activeItem||!Number.isSafeInteger(cents)||cents<=0||cents>state.balance||menuDate()!==campusDate())return;
-      state.balance-=cents;state.purchases=(state.spentDate===today?state.purchases:0)+1;state.spent=(state.spentDate===today?state.spent:0)+cents;state.spentDate=today;save();
-      $('sheet').close();render();toast(`${money(cents)} recorded in this planner.`);break;
+      const cents=Number(node.dataset.cents), date=campusDate();
+      if(!activeItem || !Number.isSafeInteger(cents) || cents<=0 || menuDate()!==date) return;
+      const receipt={id:node.dataset.receiptId??=mealId(),name:activeItem.name,
+        location:venue(activeItem.venueId)?.name||'',date,cents,deduct:true,plan:state.plan,term:state.term};
+      submitChange(node,p=>{
+        if(p.plan!==receipt.plan || p.term!==receipt.term) throw new Error('Your plan changed. Reopen this dish before recording it.');
+        return addMeal(p,receipt,date);
+      },()=>{$('sheet').close();render();toast(`${money(cents)} added to Spending.`);},$('receiptError'));
+      break;
     }
   }
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){schoolLimit=40;updateSchools();}});
 document.addEventListener('change',e=>{
   const el=e.target;
-  if(el.dataset.pref){state[el.dataset.pref]=el.checked;selectedDate='';save();toast('Preferences saved.');}
-  if(el.id==='meals'){state.meals=Number(el.value);save();toast('Purchase target updated.');}
+  if(el.id==='planFamily'){
+    const choices=waterloo.plans.filter(p=>p.family===el.value);
+    const tier=plan().tier;
+    selectedPlan=(choices.find(p=>p.tier===tier)||choices[0]).id;
+    render();$('planFamily').focus();
+  }
+  if (['mealDate','mealDeduct','mealPayment'].includes(el.id)) syncMealFormDate(el.form,today,el);
+  if(el.dataset.pref || el.id==='meals') {
+    const key=el.dataset.pref || 'meals', value=el.dataset.pref ? el.checked : Number(el.value);
+    persistProfile(p=>({...p,[key]:value})).then(()=>{selectedDate='';toast('Preferences saved.');}).catch(err=>{render();toast(err.message);});
+  }
   if(el.id==='venue'){venueFilter=el.value;render();}
   if(el.id==='menuDay'){
     if(el.validity.valid)browseDate=el.value===today?'':el.value;
@@ -324,12 +424,34 @@ document.addEventListener('change',e=>{
   if(el.id==='viewDay'){selectedDate=el.value;render();}
 });
 document.addEventListener('submit',e=>{
-  if(e.target.id!=='setup')return;e.preventDefault();
+  const form=e.target;
+  if (form.id==='mealEntry') {
+    e.preventDefault();
+    const original=editingMeal, error=$('mealError'), control=form.querySelector('[type=submit]');
+    let receipt;
+    try {receipt=readMealForm(form);}
+    catch(err){error.textContent=err.message;return;}
+    const date=campusDate(), id=form.dataset.newId??=mealId();
+    submitChange(control,p=>{
+      if(!original || receipt.date!==original.date || receipt.payment!==(original.payment||'watcard')) {
+        const recordedTerm=terms.find(t=>receipt.date>=t.start && receipt.date<=t.end);
+        receipt.term=recordedTerm?.id ?? null;
+        receipt.plan=receipt.payment==='watcard' && receipt.date===date && receipt.term===p.term ? p.plan : null;
+      }
+      if(!original) return addMeal(p,{...receipt,id},date);
+      checkEntry(p,original);return editMeal(p,original.id,receipt,date);
+    },()=>{editingMeal=null;$('sheet').close();render();toast(original?'Meal updated.':'Meal added.');},error);
+    return;
+  }
+  if(form.id!=='setup')return;e.preventDefault();
   const value=parseMoney($('balance').value);
-  if(value===null){$('formError').textContent='Enter a positive amount or zero, with up to two decimal places.';return;}
-  const newTerm=$('term').value;
-  if(newTerm!==state.term){state.spent=0;state.purchases=0;state.spentDate='';}
-  Object.assign(state,{done:true,plan:selectedPlan,term:newTerm,balance:value});selectedDate='';save();go('today');syncSchedule();
+  if(value===null){$('formError').textContent='Enter zero or more, with up to two decimal places.';return;}
+  const newTerm=$('term').value,newPlan=selectedPlan;
+  submitChange(form.querySelector('[type=submit]'),p=>{
+    if(setupBaseline && Object.keys(setupBaseline).some(k=>setupBaseline[k]!==p[k])) throw new Error('Your balance or plan changed in another window. Go back and reopen the balance step.');
+    const changed=p.balance!==value || p.plan!==newPlan || p.term!==newTerm;
+    return {...(changed?rebaseMealBalance(p,value):p),done:true,plan:newPlan,term:newTerm};
+  },()=>{selectedDate='';go('today');syncSchedule();},$('formError'));
 });
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').close();});
 async function syncSchedule(){
@@ -344,7 +466,8 @@ function checkDay(){
   if(clock.date!==today){
     today=clock.date;selectedDate='';browseDate='';openOnly=true;
     attempted.clear();liveItems.clear();statusText.clear();
-    if($('sheet').open)$('sheet').close();
+    if($('mealEntry')) $('mealDate').max=today;
+    else if($('sheet').open)$('sheet').close();
     if(state.done){render();syncSchedule();}
     return;
   }
@@ -361,7 +484,14 @@ window.addEventListener('focus',checkDay);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay();});
 function tick(){checkDay();setTimeout(tick,60000-Date.now()%60000);}
 setTimeout(tick,60000-Date.now()%60000);
-window.addEventListener('storage',e=>{if(e.key===settingsKey){state=read();selectedPlan=state.plan;selectedSchool=state.done?uw:null;if($('sheet').open)$('sheet').close();go(state.done?'today':'school');}});
+window.addEventListener('storage',e=>{
+  if(e.key!==settingsKey && e.key!==null)return;
+  state=read();
+  if(!state.done){selectedSchool=null;selectedPlan=state.plan;go('school');return;}
+  if(['plans','balance'].includes(stage))return;
+  if(stage==='school'||stage==='preview'){selectedSchool=uw;selectedPlan=state.plan;go('today');return;}
+  selectedPlan=state.plan;render();
+});
 render();
 if(state.done)syncSchedule();
 setTimeout(()=>{

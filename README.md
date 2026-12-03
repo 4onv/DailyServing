@@ -36,6 +36,14 @@ Students in traditional residences can choose Traditional A–C. Students living
 | Advantage D | $2,750 | $1,265 |
 | Advantage E | $2,220 | $1,000 |
 
+## Find lunch on campus
+
+Open **Map** and choose a starting building, such as **MKV** or **SLC**. Pan or zoom the campus map, select a dining building, then open a dish or an outlet’s menu. Nearby suggestions use Waterloo’s current service hours, your food preferences and the amount available per purchase. Published-price dishes within budget appear first. Specials with unlisted prices show **Counter price**. Distances are straight-line estimates to buildings.
+
+On mobile, **Use my location** asks for a single foreground location reading. DailyServing calculates distances on the device and clears the reading when you leave the map. You can also choose a building on mobile or in the Chrome sidebar. The map ships with the app and works offline alongside the saved campus menu. Its 60 searchable buildings include the 15 buildings that house Waterloo’s 28 listed dining outlets. [Map data and attribution](MAP-DATA.md)
+
+![Waterloo campus food map and a nearby lunch at Village 1](releases/DailyServing-campus-map.webp)
+
 ## Spending
 
 Open **Spending → Log a meal** to record what you ate, the date, the receipt amount and an optional location. Choose how you paid. An earlier WatCard receipt can be marked as already included in your balance. Meals paid another way appear in spending history while your WatCard allowance stays available for campus food.

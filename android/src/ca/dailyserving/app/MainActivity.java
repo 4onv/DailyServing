@@ -1,12 +1,16 @@
 package ca.dailyserving.app;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.WebResourceRequest;
+import android.webkit.GeolocationPermissions;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -22,7 +26,10 @@ import java.util.Collections;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "dailyserving.local";
+    private static final int CAMPUS_LOCATION = 47;
     private WebView web;
+    private GeolocationPermissions.Callback locationPrompt;
+    private String locationOrigin;
 
     @Override public void onCreate(Bundle savedState) {
         super.onCreate(savedState);
@@ -43,6 +50,28 @@ public final class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setGeolocationEnabled(true);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (!isLocal(Uri.parse(origin)) || !showingPlanner() || locationPrompt != null) {
+                    callback.invoke(origin, false, false);
+                    return;
+                }
+                if (hasLocationPermission()) {
+                    callback.invoke(origin, true, false);
+                    return;
+                }
+                locationOrigin = origin;
+                locationPrompt = callback;
+                requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION}, CAMPUS_LOCATION);
+            }
+
+            @Override public void onGeolocationPermissionsHidePrompt() {
+                locationPrompt = null;
+                locationOrigin = null;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -74,6 +103,36 @@ public final class MainActivity extends Activity {
 
     private static boolean isLocal(Uri uri) {
         return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && uri.getPort() == -1;
+    }
+
+    private boolean showingPlanner() {
+        if (web.getUrl() == null) return false;
+        Uri page = Uri.parse(web.getUrl());
+        return isLocal(page) && "/index.html".equals(page.getPath());
+    }
+
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == CAMPUS_LOCATION && locationPrompt != null) {
+            locationPrompt.invoke(locationOrigin, showingPlanner() && hasLocationPermission(), false);
+            locationPrompt = null;
+            locationOrigin = null;
+        }
+    }
+
+    @Override protected void onPause() {
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
     }
 
     private static String contentType(String file) {

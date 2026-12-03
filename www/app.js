@@ -1,6 +1,10 @@
 import { schools, schoolDirectorySource } from './schools.js';
 import { waterloo, fetchDailyMenu, venueService, isItemOffered, refreshWaterlooSchedule, mealFundDebit } from './waterloo.js';
 import { campusClock, campusDate, dateLabel, diningDays, allocate, money, parseMoney } from './planner.js';
+import { campusBuildings, venueBuildingCodes, campusBounds } from './campus-data.js';
+import { nearbyMeals, campusFix, hasMobileLocation } from './campus-nearby.js';
+import { campusMapView, mountCampusMap, unmountCampusMap } from './campus-map-view.js';
+import { requestDeviceLocation } from './native-location.js';
 import { icon } from './icons.js';
 import { credits } from './credits.js';
 import { withMealHistory, addMeal, editMeal, removeMeal, rebaseMealBalance, daySpending } from './meal-history.js';
@@ -14,6 +18,7 @@ const terms=waterloo.terms;
 const uw=schools.find(s=>s.id==='waterloo');
 let clock=campusClock(), today=clock.date;
 let browseDate='', openOnly=true;
+let mapOrigin=null, mapRequest=0, locating=false, locationMessage='', mapMounted=false;
 const defaultTerm=()=>terms.find(t=>today<=t.end)||terms.at(-1);
 const fresh=()=>({plan:'B',term:defaultTerm().id,balance:0,weekends:false,holidays:true,mild:false,vegetarian:false,meals:2,done:false});
 function read() {
@@ -66,7 +71,7 @@ async function submitChange(control, change, success, errorField) {
     else toast(err.message);
   } finally {control.disabled=false;}
 }
-function go(page){if(page==='balance')setupBaseline={balance:state.balance,term:state.term,plan:state.plan};if($('sheet').open)$('sheet').close();stage=page;render();window.scrollTo(0,0);$('main').focus({preventScroll:true});}
+function go(page){if(stage==='map' && page!=='map')clearMapLocation();if(page==='balance')setupBaseline={balance:state.balance,term:state.term,plan:state.plan};if($('sheet').open)$('sheet').close();stage=page;render();window.scrollTo(0,0);$('main').focus({preventScroll:true});}
 function theme() {
   const school = selectedSchool;
   document.body.dataset.stage = stage;
@@ -159,7 +164,7 @@ function foodRow(item, featured=false) {
     <span class="price">${cost===null?'Counter price':money(cost)}${cost===null?'':'<small>est. debit</small>'}</span></button>`;
 }
 function selectedAllocation() {const b=budget();return b.find(d=>d.date===selectedDate)||b[0];}
-function menuDate(){return stage==='menu' ? browseDate || today : selectedAllocation()?.date || today;}
+function menuDate(){if(stage==='map')return today;return stage==='menu' ? browseDate || today : selectedAllocation()?.date || today;}
 function recommended(date,cap) {
   const unique=new Set();
   return cards(date).filter(i=>matches(i)&&charge(i)!==null&&charge(i)<=cap)
@@ -243,12 +248,91 @@ function openMealEditor(entry) {
   showSheet(entry?'Edit meal':'Log a meal',mealForm(today,entry));
   $('mealName')?.focus({preventScroll:true});
 }
+function getMapModel() {
+  const places=[];
+  for (const venue of waterloo.venues) {
+    const code=venueBuildingCodes[venue.id], building=campusBuildings[code];
+    if (!building) continue;
+    const service=venueService(venue,today,clock);
+    places.push({id:venue.id,name:venue.name,buildingCode:code,lat:building.lat,lng:building.lng,
+      open:service.state==='open',statusLabel:service.label});
+  }
+  const allocation=budget().find(day=>day.date===today);
+  const remaining=Math.max(0,state.meals-daySpending(state,today,'watcard').count);
+  const cap=allocation && remaining ? Math.floor(allocation.cents/remaining) : null;
+  const choices=nearbyMeals(places,cards(today,clock).filter(matches),mapOrigin,cap,charge);
+  return {venues:places,origin:mapOrigin,locating,locationMessage,mobile:hasMobileLocation(navigator,location),
+    clockLabel:`${dateLabel(today)} · ${clock.time}`,today,budgetLabel:cap===null?'':`${money(cap)} per purchase`,
+    emptyMessage:!places.some(v=>v.open)?'No mapped dining venues are confirmed open right now.'
+      :!allocation?'Today is outside your planned dining days. Browse the campus venues on the map.'
+      :!remaining?'Today’s planned purchases are recorded. You can still browse campus venues.'
+      :!cap?'No meal funds are available for another purchase today.'
+      :'No listed dishes match your budget and preferences at open campus venues.',
+    meals:choices.map(({item,venue,cents,distance})=>{
+      const photo=foodPhoto(item);
+      return {item,name:item.name,venueId:venue.id,buildingCode:venue.buildingCode,distance,
+        priceLabel:cents===null?'Counter price':`${money(cents)} est.`,photo:photo?`assets/photos/${photo.file}.webp`:null};
+    })
+  };
+}
+
+function clearMapLocation() {
+  mapRequest++;mapOrigin=null;locationMessage='';locating=false;
+}
+
+async function locateForDining() {
+  if(stage!=='map' || locating || !hasMobileLocation(navigator,location))return;
+  const request=++mapRequest;
+  locating=true;locationMessage='Finding your location…';
+  // Start on the tap itself so native permission prompts have user activation.
+  try {
+    const pendingFix=requestDeviceLocation();
+    render();
+    const fix=campusFix(await pendingFix,campusBounds);
+    if(stage!=='map' || request!==mapRequest)return;
+    mapOrigin=fix.origin;
+    locationMessage=fix.message;
+  } catch(error) {
+    if(stage!=='map' || request!==mapRequest)return;
+    mapOrigin=null;
+    locationMessage=error?.code===1?'Location permission is off. Choose a building to find nearby food.'
+      :error?.code===3?'Location timed out. Try again or choose a building.'
+      :'Location unavailable. Choose a campus building.';
+  } finally {
+    if(stage==='map' && request===mapRequest){locating=false;render();}
+  }
+}
+
+function displayMap(model) {
+  mountCampusMap(model,{
+    onLocate:locateForDining,
+    onClearLocation(){clearMapLocation();render();},
+    onOrigin(code){
+      const building=campusBuildings[code];
+      if(!building)return;
+      clearMapLocation();
+      mapOrigin={lat:building.lat,lng:building.lng,buildingCode:building.code,label:building.name};
+      render();
+    },
+    onMeal(index){const meal=model.meals[index];if(meal)detail(meal.item);},
+    onVenue(id){
+      if(!model.venues.some(v=>v.id===id))return;
+      venueFilter=id;browseDate='';openOnly=true;go('menu');
+    }
+  });
+}
+
 function render(){
   theme();activeItems=[];
   const views={school:schoolView,preview,plans,balance:balanceScreen,today:todayView,menu:menuView,spending,profile};
-  $('main').innerHTML=views[stage]();
-  $('nav').innerHTML=['today','menu','spending','profile'].includes(stage)?[['today','tray','Serving'],['menu','menu','Menu'],['spending','chart','Spending'],['profile','sliders','My plan']].map(([key,i,label])=>`<button ${stage===key?'aria-current="page"':''} data-act="${key}">${icon(i,21)}${label}</button>`).join(''):'';
-  if(['today','menu'].includes(stage)&&!attempted.has(menuDate()))queueMicrotask(()=>refreshMenu(false));
+  if(mapMounted){unmountCampusMap(stage!=='map');mapMounted=false;}
+  if(stage==='map'){
+    const model=getMapModel();
+    $('main').innerHTML=campusMapView(model);
+    displayMap(model);mapMounted=true;
+  } else $('main').innerHTML=views[stage]();
+  $('nav').innerHTML=['today','menu','map','spending','profile'].includes(stage)?[['today','tray','Serving'],['menu','menu','Menu'],['map','pin','Map'],['spending','chart','Spending'],['profile','sliders','My plan']].map(([key,i,label])=>`<button ${stage===key?'aria-current="page"':''} data-act="${key}">${icon(i,21)}${label}</button>`).join(''):'';
+  if(['today','menu','map'].includes(stage)&&!attempted.has(menuDate()))queueMicrotask(()=>refreshMenu(false));
 }
 async function refreshMenu(force) {
   const date=menuDate();
@@ -260,7 +344,7 @@ async function refreshMenu(force) {
     if(!Array.isArray(records))throw new Error('Menu unavailable');
     liveItems.set(date,records);statusText.set(date,`Waterloo menu · ${dateLabel(date)}`);
   }catch{statusText.set(date,liveItems.has(date)||waterloo.dailySnapshot?.[date]?`Offline menu · ${dateLabel(date)}`:'Waterloo’s dated menu is unavailable.');}
-  finally{pending.delete(date);if(['today','menu'].includes(stage)&&date===menuDate()&&!$('sheet').open)render();}
+  finally{pending.delete(date);if(['today','menu','map'].includes(stage)&&date===menuDate()&&!$('sheet').open)render();}
 }
 function schoolSearch(){
   schoolLimit=40;showSheet('Choose your campus',`<label for="q" class="fine">Search by school, city where listed, or province</label><input id="q" type="search" placeholder="School name or province" autocomplete="off"><div id="resultCount" class="notice"></div><div class="schoolResults" id="results"></div>`);
@@ -328,7 +412,7 @@ function navigateBack(){
   if($('sheet').open){$('sheet').close();return true;}
   if(stage==='balance'){go('plans');return true;}
   if(stage==='plans'||stage==='preview'){selectedSchool=state.done?uw:null;go(state.done?'profile':'school');return true;}
-  if(['profile','spending','menu'].includes(stage)){go('today');return true;}
+  if(['profile','spending','menu','map'].includes(stage)){go('today');return true;}
   return false;
 }
 document.addEventListener('click',e=>{
@@ -385,7 +469,7 @@ document.addEventListener('click',e=>{
       if(stage!=='menu'){browseDate='';openOnly=true;}
       go('menu');break;
     case 'menuToday':browseDate='';openOnly=true;render();break;
-    case 'balance':case 'today':case 'spending':case 'profile':go(a);break;
+    case 'balance':case 'today':case 'map':case 'spending':case 'profile':go(a);break;
     case 'sample':$('balance').value='240.00';$('balance').focus();break;
     case 'refresh':refreshMenu(true);break;
     case 'log':{
@@ -457,7 +541,7 @@ $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').clos
 async function syncSchedule(){
   try{
     await refreshWaterlooSchedule(today,{signal:AbortSignal.timeout(12000)});
-    if((stage==='today'||stage==='menu')&&!$('sheet').open)render();
+    if(['today','menu','map'].includes(stage)&&!$('sheet').open)render();
   } catch { /* The bundled official calendar and venue hours remain available offline. */ }
 }
 function checkDay(){
@@ -471,8 +555,10 @@ function checkDay(){
     if(state.done){render();syncSchedule();}
     return;
   }
-  if(previous.minute===clock.minute || !['today','menu'].includes(stage) || menuDate()!==today)return;
+  if(previous.minute===clock.minute || !['today','menu','map'].includes(stage) || menuDate()!==today)return;
   if($('campusTime'))$('campusTime').textContent=clock.time;
+  const mapTime=document.querySelector('[data-map-clock]');
+  if(mapTime)mapTime.textContent=`${dateLabel(today)} · ${clock.time}`;
   if($('itemHours') && $('sheet').open && activeItem){
     $('itemHours').textContent=dateLabel(today)+' · '+venueService(activeItem.venueId,today,clock).label;
   }

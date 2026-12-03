@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import CoreLocation
 import UniformTypeIdentifiers
 
 @main
@@ -10,10 +11,12 @@ struct DailyServingApp: App {
 }
 
 struct PlannerView: UIViewRepresentable {
-    func makeCoordinator() -> Browser { Browser() }
+    func makeCoordinator() -> Browser { Browser(campusLocation: CampusLocation()) }
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(context.coordinator, forURLScheme: "dailyserving")
+        configuration.userContentController.addScriptMessageHandler(context.coordinator.campusLocation,
+                                                                    contentWorld: .page, name: "campusLocation")
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
@@ -23,9 +26,100 @@ struct PlannerView: UIViewRepresentable {
         return web
     }
     func updateUIView(_ web: WKWebView, context: Context) {}
+    static func dismantleUIView(_ web: WKWebView, coordinator: Browser) {
+        coordinator.campusLocation.cancel()
+        web.configuration.userContentController.removeScriptMessageHandler(forName: "campusLocation", contentWorld: .page)
+    }
+}
+
+// Core Location supplies a single fix for the planner's local WKURLSchemeHandler page.
+@MainActor
+final class CampusLocation: NSObject, WKScriptMessageHandlerWithReply, @preconcurrency CLLocationManagerDelegate {
+    private var manager: CLLocationManager?
+    private var reply: (@MainActor @Sendable (Any?, String?) -> Void)?
+    private var deadline: Timer?
+
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(cancel),
+            name: UIApplication.didEnterBackgroundNotification, object: nil)
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
+        let planner = URL(string: "dailyserving://dailyserving.local/index.html")!
+        guard message.frameInfo.isMainFrame, message.frameInfo.request.url == planner,
+              message.webView?.url == planner, message.body as? String == "locate",
+              UIApplication.shared.applicationState == .active, reply == nil else {
+            replyHandler(["code": 2], nil)
+            return
+        }
+        let locator = CLLocationManager()
+        manager = locator
+        reply = replyHandler
+        locator.desiredAccuracy = kCLLocationAccuracyBest
+        locator.delegate = self
+        if locator.authorizationStatus == .notDetermined {
+            locator.requestWhenInUseAuthorization()
+        } else {
+            locationManagerDidChangeAuthorization(locator)
+        }
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard manager === self.manager else { return }
+        switch manager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways:
+            guard deadline == nil else { return }
+            deadline = Timer.scheduledTimer(timeInterval: 15, target: self,
+                                           selector: #selector(timedOut(_:)), userInfo: nil, repeats: false)
+            manager.requestLocation()
+        case .denied, .restricted:
+            finish(["code": 1])
+        case .notDetermined:
+            break
+        @unknown default:
+            finish(["code": 2])
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard manager === self.manager else { return }
+        guard let fix = locations.last, fix.horizontalAccuracy >= 0,
+              CLLocationCoordinate2DIsValid(fix.coordinate), abs(fix.timestamp.timeIntervalSinceNow) <= 60 else {
+            finish(["code": 2])
+            return
+        }
+        finish(["latitude": fix.coordinate.latitude, "longitude": fix.coordinate.longitude, "accuracy": fix.horizontalAccuracy])
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        guard manager === self.manager else { return }
+        let code = (error as? CLError)?.code == .denied ? 1 : 2
+        finish(["code": code])
+    }
+
+    @objc private func timedOut(_ timer: Timer) { finish(["code": 3]) }
+    @objc func cancel() { finish(["code": 2]) }
+
+    private func finish(_ result: [String: Any]) {
+        deadline?.invalidate()
+        deadline = nil
+        manager?.delegate = nil
+        manager?.stopUpdatingLocation()
+        manager = nil
+        let callback = reply
+        reply = nil
+        callback?(result, nil)
+    }
 }
 
 final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchemeHandler, URLSessionTaskDelegate {
+    let campusLocation: CampusLocation
+    init(campusLocation: CampusLocation) {
+        self.campusLocation = campusLocation
+        super.init()
+    }
     private var pending = [ObjectIdentifier: URLSessionDataTask]()
     private lazy var session: URLSession = {
         let config = URLSessionConfiguration.ephemeral

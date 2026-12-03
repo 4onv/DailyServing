@@ -1,0 +1,71 @@
+#campusMapView { --map-paper:#e6eadc; --map-line:#a5ada0; --map-ink:#283226 }
+.campusMapHeading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:9px 0 19px }
+.campusMapHeading span { font-size:.8rem; line-height:1.12; color:var(--muted); text-align:right; max-width:120px }
+.mapStage { isolation:isolate; position:relative; border-radius:9px; background:var(--map-paper); color:var(--map-ink); border:1px solid #777d70 }
+.mapSearch { position:relative; z-index:3; border-bottom:1px solid #aab3a2; border-radius:9px 9px 0 0; background:#fcfcf6; color:var(--map-ink) }
+.mapSearch>svg { position:absolute; top:15px; left:12px; pointer-events:none }
+.mapSearch input[type=search] { width:100%; min-height:46px; font-size:.93rem; color:#2b342a; padding:9px 12px 9px 38px; border:0; border-radius:inherit; background:none; box-shadow:none }
+.mapSearch input[type=search]::placeholder { color:#586050; opacity:1 }
+.mapSearch input[type=search]:focus-visible { outline-offset:-3px }
+#mapSearchResults { position:absolute; top:100%; left:-1px; right:-1px; background:#fcfcf6; color:#293026; padding:4px; border:1px solid var(--map-line); border-radius:0 0 6px 6px; max-height:210px; overflow:auto; box-shadow:0 5px 10px #43463e33 }
+#mapSearchResults button,.mapOutlet { display:flex; align-items:center; gap:9px; width:100%; min-height:42px; padding:7px 9px; font-size:.88rem; border-radius:4px; line-height:1.17 }
+#mapSearchResults button span,.mapOutlet span { flex:1; min-width:0; overflow-wrap:anywhere }
+#mapSearchResults button small { font-size:.7rem; color:#596253 }
+#mapSearchResults button:hover,#mapSearchResults button:focus-visible { background:#e9eddf }
+#mapSearchResults p { padding:8px; font-size:.86rem }
+.campusCanvas { position:relative; z-index:0; overflow:hidden }
+#campusMapCanvas { width:100%; height:clamp(245px,37dvh,362px); background:var(--map-paper); color:var(--map-ink); color-scheme:light; font-family:"Source Sans 3",sans-serif }
+#campusMapCanvas:focus-visible { outline:3px solid #9a5c00; outline-offset:-3px }
+#campusMapCanvas .leaflet-control-zoom { border:1px solid var(--map-line); border-radius:4px; box-shadow:0 2px 5px #3332; overflow:hidden; margin:9px }
+#campusMapCanvas .leaflet-control-zoom a { width:32px; height:33px; line-height:32px; color:var(--map-ink); background:#fffef9; font-size:22px; }
+#campusMapCanvas .leaflet-control-zoom a.leaflet-disabled { color:#9b9c93 }
+#campusMapCanvas .leaflet-control-scale { margin-left:9px; margin-bottom:8px }
+#campusMapCanvas .leaflet-control-scale-line { background:#fafbf0d9; border-color:#68715e; color:#374332; font:600 10px/1.3 "Source Sans 3",sans-serif; text-shadow:none }
+.mapExtent,.mapNorth { position:absolute; z-index:601; right:10px; display:grid; justify-items:center; color:#354030 }
+.mapExtent { width:34px; height:34px; top:9px; place-items:center; border:1px solid var(--map-line); box-shadow:0 2px 5px #3332; background:#fffef9; border-radius:4px }
+.mapNorth { bottom:9px; right:14px; line-height:1; font:700 10px/1 "Source Sans 3", sans-serif; text-shadow:0 0 2px white }
+.mapNorth span { font-size:11px }
+.mapPin { display:flex; align-items:center; justify-content:center; flex-direction:column; background:transparent; border:0; color:#343b32; font:700 10px/1 "Source Sans 3",sans-serif; border-radius:4px; white-space:nowrap }
+.buildingPin { color:#55544a; text-shadow:0 1px 0 #f7f6e6, 1px 0 0 #f7f6e6, -1px 0 0 #f7f6e6; font-weight:630 }
+.diningPin svg { background:#eceadd; color:#596052; border:1.5px solid #69705d; width:21px; height:21px; padding:3px; border-radius:50%; box-shadow:0 1px 2px #28301e40 }
+.openPin svg,.activePin svg { background:#ffda57; color:#353321; border-color:#615833 }
+.diningPin span { margin-top:1px; padding:1px 3px; border-radius:2px; background:#fffdf1e5 }
+.activePin { z-index:1500 }.activePin span { color:#fff; background:#353b30 }
+.campusMapCredit { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:3px 6px; padding:4px 7px; background:#f3f4ea; color:#515747; border-top:1px solid #c3c9b7; border-radius:0 0 9px 9px }
+.campusMapCredit>span { display:inline-flex; align-items:center; gap:3px; font-size:.68rem }
+.campusMapCredit small,.campusMapCredit a { font-size:.65rem; color:#50594c; line-height:1.2 }
+.campusMapCredit a { text-underline-offset:1px }
+#mapSelection:not(:empty) { border-top:1px solid #c7cbbb; background:#f5f5e9; color:var(--map-ink); padding:6px 12px; border-radius:0 0 8px 8px }
+.selectedBuilding { display:flex; align-items:center; gap:6px; justify-content:space-between; padding:3px 0 }
+.selectedBuilding>div { display:flex; gap:8px; align-items:center }
+.selectedBuilding h2 { font:650 1rem/1.12 "Source Sans 3",sans-serif; letter-spacing:-.01em; overflow-wrap:anywhere }
+.buildingCode { border:1px solid #9da78e; border-radius:4px; padding:5px; font-size:.78rem; line-height:1; font-weight:650 }
+.mapDismiss { min-width:32px; min-height:40px; display:grid; place-items:center }
+.mapOutlet { padding:8px 1px; border-radius:0; border-top:1px solid #d1d5c5 }
+.mapOutlet small { color:#525d4c; font-size:.78rem; display:block; margin-top:2px }
+.mapOutlet:hover { background:#e9eddf }
+.mapStartHere { display:inline-flex; align-items:center; gap:5px; color:#3b4b32; font-size:.86rem }
+.mapOriginRow { display:flex; gap:10px; align-items:end; padding:14px 0 0 }
+.mapOriginField { flex:1; min-width:0 }
+.mapOriginField label { font-size:.79rem; font-weight:600; color:var(--muted); margin-bottom:4px }
+#mapOrigin { min-height:43px; font-size:.86rem; text-overflow:ellipsis; padding:7px 4px 7px 9px }
+.mapLocate { min-height:43px; border-radius:6px; border:1px solid var(--line); padding:6px 9px; display:inline-flex; align-items:center; justify-content:center; gap:5px; color:var(--accent); font-size:.85rem; font-weight:630 }
+.mapStatus,.mapMealsContext,.mapEmpty { color:var(--muted); font-size:.85rem; line-height:1.28 }
+.mapStatus { margin:8px 0 0 }
+.mapStatusRow { display:flex; align-items:baseline; justify-content:space-between; gap:6px }
+#mapClear { flex:none; color:var(--accent); font-size:.8rem }
+.mapMealsHeader { margin:23px 0 3px; display:flex; align-items:baseline; justify-content:space-between; gap:7px }
+.mapMealsHeader span { color:var(--accent); font-weight:600; font-size:.78rem }
+.mapMealsContext { margin-bottom:9px }
+.mapMeal { display:flex; width:100%; align-items:center; gap:10px; padding:10px 0; text-align:left; border-bottom:1px solid var(--line); min-height:48px }
+.mapMeal img { width:48px; height:44px; flex-shrink:0; object-fit:cover; border-radius:5px }
+.mapMealText { flex:1; min-width:0; line-height:1.16; overflow-wrap:anywhere }
+.mapMeal strong { display:block; font-weight:650 }
+.mapMeal small { display:block; margin-top:2px; font-size:.77rem; line-height:1.18; color:var(--muted) }
+.mapMealValue { text-align:right; max-width:86px; font-size:.84rem; line-height:1.1 }
+.mapMealValue b { color:var(--accent); font-weight:650 }.mapMeal.counterPrice .mapMealValue b { color:var(--muted) }
+.mapSr { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; white-space:nowrap }
+@media (max-width:350px) {
+  .mapOriginRow { gap:6px }.mapLocate { padding:6px; font-size:.8rem }
+  #campusMapCanvas { height:clamp(226px,35dvh,285px) }
+}

@@ -18,7 +18,7 @@ Watch one lunch from the campus map to the receipt in the spending journal. The 
 | Android 8+ | [Download the demo APK](releases/DailyServing-debug.apk?raw=true) and install it on a device with a current Android System WebView. |
 | iPhone or iPad | Open the [iOS project](ios/) in Xcode 16+ on a Mac and run it on an iOS 16+ simulator. |
 
-Choose the **Waterloo demo**, select a residence plan, and use the **$240 sample balance**. An MKV or off-campus student can choose **Advantage E**. A Village 1 student can choose **Traditional C**. Each installation saves the balance and purchases on that device. [Build and installation instructions](INSTALL.md)
+Use DailyServing without signing in. Choose the **Waterloo demo**, select a residence plan, and enter your remaining meal funds or use the **$240 sample balance**. An MKV or off-campus student can choose **Advantage E**. A Village 1 student can choose **Traditional C**. The daily allowance, meal suggestions, manual log and spending charts all work in this mode. Each installation saves the balance and purchases on that device. [Build and installation instructions](INSTALL.md)
 
 ## One lunch, in dollars
 
@@ -62,6 +62,8 @@ The 7-day and 30-day views show daily spending, total logged, average per meal a
 - The interface uses photos of Waterloo’s campus, residences and ceremonial seal. The six Value Picks have AI-generated dish illustrations. Photographer credits, licenses and original images are linked in the app and the [asset credits](ASSETS.md).
 
 ## What we built and what comes next
+
+**Optional WatCard sync is a proposed feature.** Waterloo students can already view balances and transaction history through the university. Waterloo also documents third-party WatCard integrations. We found no published instructions for an independent app to request a student's meal-fund balance and transactions with their consent. Before building sync, we would ask the WatCard Office about read-only access, a test account, and which fields a transaction contains. Waterloo's campus developer guide recommends Duo OpenID Connect for sign-in on new projects. Access to the card records is a separate question. [WatCard account features](https://uwaterloo.ca/watcard/use-my-watcard) · [University integration notice](https://uwaterloo.ca/daily-bulletin/2023-08-18) · [Campus authentication guidance](https://uwaterloo.atlassian.net/wiki/spaces/FAST/pages/5208282214/ADFS%2BAuthentication) · [WatCard Office](https://uwaterloo.ca/watcard/contact-us)
 
 Manish Shrestha’s **BudgetSmart**, the winner of KOI’s Web Micro-Apps hackathon, inspired the student-budgeting idea. It grouped spending and showed scores. Our contribution is the step before a purchase, when a student needs to choose a dish at a particular counter. We built the campus planner, Waterloo data integration, item-by-item debit preview and device interfaces. Codex assisted with research, implementation, testing and visual design. [BudgetSmart winner announcement](https://engage.koi.edu.au/t126-no-code-hackathon-web-micro-apps-with-ai-recap/) · [Artwork, fonts and asset credits](ASSETS.md)
 

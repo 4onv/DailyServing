@@ -1,7 +1,10 @@
 package ca.dailyserving.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.Manifest;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.pm.PackageManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -77,8 +80,7 @@ public final class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 if (isLocal(uri)) return false;
                 if (request.isForMainFrame() && "https".equals(uri.getScheme())) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-                    catch (ActivityNotFoundException ignored) { }
+                    openExternalPage(uri);
                 }
                 return true;
             }
@@ -99,6 +101,22 @@ public final class MainActivity extends Activity {
         frame.addView(web);
         setContentView(frame);
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    private void openExternalPage(Uri uri) {
+        Intent browser = new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE);
+        try {
+            startActivity(browser);
+        } catch (ActivityNotFoundException error) {
+            new AlertDialog.Builder(this)
+                .setTitle("Browser unavailable")
+                .setMessage("Copy the link to open " + uri.getHost() + " in a browser.")
+                .setPositiveButton("Copy link", (dialog, choice) ->
+                    getSystemService(ClipboardManager.class).setPrimaryClip(
+                        ClipData.newPlainText("DailyServing link", uri.toString())))
+                .setNegativeButton("Cancel", null)
+                .show();
+        }
     }
 
     private static boolean isLocal(Uri uri) {

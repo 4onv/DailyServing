@@ -249,13 +249,11 @@ function setting(key,label){return `<label class="setting"><span class="grow">${
 function profile() {
   return `<div class="setupHeading"><h1>My plan</h1><p>${safe(plan(state.plan).name)} · ${safe(term().name)}</p></div>
     <div class="lightBox profileBalance"><span>WatCard balance</span><b>${money(state.balance)}</b>${button('edit','Edit plan or balance','textBtn')}</div>
+    <button type="button" data-act="accounts" class="fieldBtn">${icon('card')}<span>WatCard account</span>${icon('right',16)}</button>
     <div class="section"><h2>Dining days</h2></div>${setting('weekends','Exclude weekends')}${setting('holidays','Exclude university holidays')}
     <div class="formGroup"><label for="meals">Purchases per dining day</label><select id="meals">${[1,2,3,4].map(n=>`<option ${n===state.meals?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="section"><h2>Food preferences</h2></div>${setting('vegan','Vegan picks')}${setting('vegetarian','Vegetarian picks')}${setting('mild','Avoid spicy dishes')}
     <p class="fine">Vegan picks use Waterloo’s vegan menu label. Vegetarian picks include vegan dishes. Ask staff about allergens.</p>
-    <div class="section"><h2>Campus accounts</h2></div>
-    <button type="button" data-act="accounts" class="fieldBtn">${icon('card')}<span>WatCard and Waterloo LEARN</span>${icon('right',16)}</button>
-    <p class="fine accountGuest">You can always enter your balance and log meals by hand.</p>
     ${button('sources','Sources and photo credits','secondary spaced')}${button('schools','Explore other campuses','textBtn spaced')}`;
 }
 function spending() {
@@ -481,8 +479,8 @@ document.addEventListener('click',e=>{
   if(node.id==='headerAction'||a==='sources'){showSources();return;}
   switch(a){
     case 'accounts':
-      showSheet('Campus accounts','<div id="campusAccounts" class="campusAccounts"></div>');
-      openCampusAccounts($('campusAccounts'),{read,persistProfile,onSaved(message){go('spending');toast(message);}});
+      showSheet('WatCard account','<div id="campusAccounts" class="campusAccounts"></div>');
+      openCampusAccounts($('campusAccounts'),{read,persistProfile,onSaved(message,destination='spending'){go(destination);toast(message);}});
       break;
     case 'watcardBalance':
       showSheet('Use my WatCard balance','<div id="setupWatCard" class="campusAccounts"></div>');

@@ -150,7 +150,7 @@ summary { cursor: pointer; padding: 10px 0; min-height: 44px; font-weight: 600 }
 .infoLine,.empty { display: flex; align-items: flex-start; gap: 9px; padding: 12px; margin: 10px 0; font-size: .91rem; background: var(--soft); border-radius: 5px }
 .lightBox { margin: 12px 0 }
 .profileBalance { display: grid; padding: 16px }.profileBalance > b { font-size: 2.5rem; line-height: 1.1 }.profileBalance .textBtn { justify-self: start }
-.accountGuest { margin: 5px 0 12px }
+.accountSignIn.primary { display: flex; margin: 12px 0 19px; text-decoration: none; color: var(--on-action) }
 .accountAmount { font: 600 2.45rem/1.12 "Barlow Condensed", sans-serif; color: var(--accent); margin: 4px 0 9px }
 .accountSection + .accountSection { margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--line) }
 .accountSection > p { margin-top: 5px; color: var(--muted) }

@@ -1,6 +1,7 @@
 const portalOrigin = 'https://secure.touchnet.net';
 const tenantPath = '/C22566_oneweb/';
-const toolbarHint = 'Open your Waterloo WatCard activity or balances page, then click the DailyServing extension icon on that tab and try again.';
+const toolbarHint = 'On the WatCard activity or balances tab, click DailyServing in the Chrome toolbar or Extensions menu to allow this tab to be read. Then try again here.';
+const signInHint = 'Finish the university sign-in in this tab. When WatCard opens, select your balance or activity, click the DailyServing extension icon, then try again.';
 
 export function isWaterlooWatCard(url) {
   try {
@@ -16,7 +17,11 @@ export function isWaterlooWatCard(url) {
 export function readVisibleStatement(origin, prefix, balanceOnly = false) {
   if (location.origin !== origin || !location.pathname.startsWith(prefix)) return null;
   const visible = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
-  if ([...document.querySelectorAll('input[type="password"], input[autocomplete^="cc-"], input[autocomplete="one-time-code"]')].some(visible)) return null;
+  const formIsVisible = selector => [...document.querySelectorAll(selector)].some(visible);
+  if (formIsVisible('input[type="password"], input[autocomplete="one-time-code"]')) {
+    return {error:'Finish signing in to WatCard, then open your account balance or activity and try again.'};
+  }
+  if (formIsVisible('input[autocomplete^="cc-"]')) return {error:'Open your WatCard balance or activity to import it. This is a payment form.'};
   const text = el => (el.innerText || '').replace(/\s+/g, ' ').trim();
   const clean = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const dateHeader = /^(?:(?:trans(?:action)?|posting|posted|purchase|activity|business) )?(?:date|datetime)(?: (?:and )?time)?$/;
@@ -89,7 +94,11 @@ export async function readWatCardPage({balanceOnly = false} = {}) {
   const scripting = await chrome.permissions.request({permissions:['scripting']});
   if (!scripting) throw new Error('Page access was declined. You can paste the statement or enter a meal manually.');
   const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-  if (!tab?.id || !isWaterlooWatCard(tab.url)) throw new Error(toolbarHint);
+  if (!tab?.id || !tab.url) throw new Error(toolbarHint);
+  if (!isWaterlooWatCard(tab.url)) {
+    if (new URL(tab.url).origin === 'https://adfs.uwaterloo.ca') throw new Error(signInHint);
+    throw new Error('Switch to your Waterloo WatCard activity or balances tab, click DailyServing in the Chrome toolbar or Extensions menu, then try again.');
+  }
   let data;
   try {
     const [frame] = await chrome.scripting.executeScript({

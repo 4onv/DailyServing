@@ -135,7 +135,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchemeHa
         if url.scheme == "dailyserving" && url.host == "dailyserving.local" {
             decisionHandler(.allow)
         } else {
-            if url.scheme == "https" && action.navigationType == .linkActivated { UIApplication.shared.open(url) }
+            if url.scheme == "https" && action.navigationType == .linkActivated { openExternalPage(url, from: webView) }
             decisionHandler(.cancel)
         }
     }
@@ -143,8 +143,23 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchemeHa
     // A source link using target="_blank" must open outside the app.
     func webView(_ webView: WKWebView, createWebViewWith config: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url, url.scheme == "https" { UIApplication.shared.open(url) }
+        if let url = action.request.url, url.scheme == "https" { openExternalPage(url, from: webView) }
         return nil
+    }
+
+    @MainActor
+    private func openExternalPage(_ url: URL, from webView: WKWebView) {
+        UIApplication.shared.open(url, options: [:]) { [weak webView] opened in
+            guard !opened, let presenter = webView?.window?.rootViewController,
+                  presenter.presentedViewController == nil else { return }
+            let alert = UIAlertController(title: "Browser unavailable",
+                message: "Copy the link to open \(url.host ?? "this page") in a browser.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Copy link", style: .default) { _ in
+                UIPasteboard.general.string = url.absoluteString
+            })
+            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+            presenter.present(alert, animated: true)
+        }
     }
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {

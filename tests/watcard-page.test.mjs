@@ -30,7 +30,11 @@ test('read only the selected Waterloo tab, propagate denial, and never present a
   await assert.rejects(readWatCardPage(), /declined/);
   allowed = true;
   url = 'https://adfs.uwaterloo.ca/';
-  await assert.rejects(readWatCardPage(), /toolbar|extension icon/);
+  await assert.rejects(readWatCardPage(), /Finish the university sign-in/);
+  url = 'https://learn.uwaterloo.ca/d2l/home';
+  await assert.rejects(readWatCardPage(), /Switch to your Waterloo WatCard/);
+  url = undefined;
+  await assert.rejects(readWatCardPage(), /allow this tab to be read/);
   assert.equal(count, 0);
   url = portal;
   await assert.rejects(readWatCardPage({balanceOnly:true}), /account balances/);

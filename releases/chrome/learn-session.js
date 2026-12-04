@@ -1,6 +1,8 @@
 const learnOrigin = 'https://learn.uwaterloo.ca';
 const permission = {origins: [learnOrigin + '/*'], permissions: ['scripting']};
-const home = learnOrigin + '/d2l/home';
+// Waterloo starts SSO at the site root. Direct requests to /d2l/home return
+// HTTP 403 for a signed-out visitor instead of starting the sign-in flow.
+const signInUrl = learnOrigin + '/';
 const whoami = learnOrigin + '/d2l/api/lp/1.49/users/whoami';
 
 export function hasLearnPermission() {
@@ -8,22 +10,23 @@ export function hasLearnPermission() {
 }
 
 export function openLearn() {
-  return chrome.tabs.create({url: home});
+  return chrome.tabs.create({url: signInUrl});
 }
 
 // Chrome serializes this function into the isolated world of an open LEARN tab.
 // Keep all checks inside it. Only the status leaves that tab.
-async function readSession(endpoint, inLearnTab) {
-  if (inLearnTab && (location.origin !== new URL(endpoint).origin ||
-      !/^\/d2l\/(?:home(?:\/|$)|le\/)/.test(location.pathname))) return 'unavailable';
+async function readSession(endpoint) {
+  if (location.origin !== new URL(endpoint).origin ||
+      !/^\/d2l\/(?:home(?:\/|$)|le\/|lms\/)/.test(location.pathname)) return 'sign-in';
   try {
     const response = await fetch(endpoint, {
-      method: 'GET', credentials: 'include', cache: 'no-store', redirect: 'manual',
+      method: 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'manual',
       referrerPolicy: 'no-referrer', headers: {Accept: 'application/json'},
       signal: AbortSignal.timeout(8000)
     });
     if (response.type === 'opaqueredirect' || response.status === 401) return 'sign-in';
-    if (response.status === 403) return 'restricted';
+    // Brightspace can deny the API independently of signing into the website.
+    if (response.status === 403) return 'unverified';
     if (!response.ok) return 'unavailable';
     const type = response.headers.get('content-type') || '';
     if (type.toLowerCase().startsWith('text/html')) return 'sign-in';
@@ -40,23 +43,18 @@ async function readSession(endpoint, inLearnTab) {
 export async function checkLearn() {
   try {
     if (!await hasLearnPermission()) return 'disconnected';
-    // Use a first-party request when possible: browser cookie settings can prevent
-    // an extension-origin request from sharing the student's existing session.
-    const tabs = await chrome.tabs.query({url: [home, home + '/*', learnOrigin + '/d2l/le/*']});
+    // Check only in a first-party LEARN tab in this window after SSO returns.
+    // An extension-origin request may have a different cookie partition.
+    const tabs = await chrome.tabs.query({currentWindow: true, url: [
+      learnOrigin + '/d2l/home*', learnOrigin + '/d2l/le/*', learnOrigin + '/d2l/lms/*'
+    ]});
     const tab = tabs.find(candidate => candidate.active) || tabs[0];
-    let status;
-    if (tab) {
-      try {
-        const [frame] = await chrome.scripting.executeScript({
-          target: {tabId: tab.id}, func: readSession, args: [whoami, true]
-        });
-        status = frame?.result;
-      } catch {
-        // A tab can navigate or close between query and execution.
-      }
-    }
-    if (!status) status = await readSession(whoami, false);
-    return await hasLearnPermission() ? status : 'disconnected';
+    if (!tab) return 'sign-in';
+    const [frame] = await chrome.scripting.executeScript({
+      target: {tabId: tab.id}, func: readSession, args: [whoami]
+    });
+    if (!await hasLearnPermission()) return 'disconnected';
+    return frame?.result || 'unavailable';
   } catch {
     return 'unavailable';
   }
@@ -66,9 +64,9 @@ export async function connectLearn() {
   try {
     // The permissions prompt must start synchronously inside the user's click.
     if (!await chrome.permissions.request(permission)) return 'denied';
-    const status = await checkLearn();
-    if (['sign-in', 'restricted', 'unavailable'].includes(status)) await openLearn();
-    return status;
+    // Opening the official sign-in must work even if the identity API is restricted.
+    await openLearn();
+    return 'sign-in';
   } catch {
     return 'unavailable';
   }

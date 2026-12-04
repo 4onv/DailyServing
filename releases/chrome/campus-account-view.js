@@ -8,11 +8,11 @@ const learnUrl = 'https://learn.uwaterloo.ca/';
 const watcardUrl = 'https://secure.touchnet.net/C22566_oneweb/';
 const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const btn = (id, label, primary = false) => `<button type="button" id="${id}" class="${primary ? 'primary' : 'secondary'}">${label}</button>`;
-const link = (url, label) => `<a class="accountExternal" href="${url}" ${nativeShell ? '' : 'target="_blank"'} rel="noopener noreferrer">${label}<span aria-hidden="true">↗</span></a>`;
+const link = (url, label, primary = false) => `<a class="accountExternal${primary ? ' primary accountSignIn' : ''}" href="${url}" ${nativeShell ? '' : 'target="_blank"'} rel="noopener noreferrer">${label}<span aria-hidden="true">↗</span></a>`;
 const tabHint = 'On the WatCard tab, click DailyServing in Chrome’s toolbar or Extensions menu. Then read that tab below.';
 
 export function setupWatCardAction() {
-  return extension ? '<button type="button" class="textBtn" data-act="watcardBalance">Use my WatCard balance</button>' : link(watcardUrl,'Check my WatCard balance');
+  return extension ? '<button type="button" class="textBtn" data-act="watcardBalance">Use my WatCard balance</button>' : link(watcardUrl,'Sign in to WatCard');
 }
 
 function bindReader(root, options, onResult, onStart = () => {}) {
@@ -38,7 +38,7 @@ function bindReader(root, options, onResult, onStart = () => {}) {
 
 export function openSetupWatCardBalance(root, onBalance) {
   root.innerHTML = `<p>Open the WatCard account summary to find your current meal funds.</p>
-    ${link(watcardUrl,'Open my WatCard')}<p class="fine">${tabHint}</p>
+    ${link(watcardUrl,'Sign in to WatCard',true)}<p class="fine">${tabHint}</p>
     <div class="accountActions spaced">${btn('readWatcard','Read meal-fund balance',true)}</div>
     <p id="readerStatus" class="fine" role="status"></p>`;
   bindReader(root,{balanceOnly:true},page => {
@@ -54,7 +54,7 @@ const learnMessages = {
   'sign-in': 'Finish signing in on the LEARN tab, then check the session here.',
   disconnected: 'DailyServing has no access to your LEARN session.',
   denied: 'Site access was declined. You can try again or use the guest planner.',
-  restricted: 'LEARN did not allow this session check. Check your account on the LEARN tab.',
+  unverified: 'LEARN is open. Check the account menu there. DailyServing couldn’t verify the session.',
   unavailable: 'Couldn’t verify the session. Open LEARN in this browser and try again.'
 };
 
@@ -129,18 +129,25 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
   function home() {
     table = null;
     suggestedBalance = null;
-    screen('home','Campus accounts',`<section class="accountSection"><h3>WatCard transactions</h3>
-      <p>Open your Waterloo account and choose the purchases to add to Spending.</p>
-      ${link(watcardUrl,'Open my WatCard')}
-      ${extension ? `<p class="fine">${tabHint}</p>` : ''}
-      <div class="accountActions">${extension ? btn('readWatcard','Read WatCard tab',true) : ''}${btn('pasteRows','Paste statement rows',!extension)}</div>
+    screen('home','WatCard account',`<section class="accountSection">
+      <p>Sign in to Waterloo’s WatCard portal to see your meal funds and transaction history.</p>
+      ${link(watcardUrl,'Sign in to WatCard',true)}
+      <h3>After signing in</h3>
+      <p class="fine">${extension ? tabHint : 'Return to DailyServing to enter the meal-fund balance you see, or paste purchases from your statement.'}</p>
+      <div class="accountActions">${extension ? btn('readWatcard','Read WatCard tab') : btn('enterWatcardBalance','Enter meal balance')}${btn('pasteRows','Paste statement rows')}</div>
       <p id="readerStatus" class="fine" role="status"></p></section>
-      <section class="accountSection"><h3>Waterloo LEARN</h3>
-      <p>${extension ? 'Check your Waterloo sign-in in this browser. WatCard history is imported separately.' : 'Sign in to Waterloo’s course site in your browser. WatCard has its own account page.'}</p>
+      <details class="accountSection"><summary>Waterloo LEARN (courses)</summary>
+      <p class="fine">Use Waterloo’s separate course sign-in to access your classes.</p>
       ${link(learnUrl,'Open Waterloo LEARN')}
-      ${extension ? '<div class="accountActions" id="learnActions"></div><p id="learnStatus" class="fine" role="status"></p>' : ''}</section>`);
+      ${extension ? '<div class="accountActions" id="learnActions"></div><p id="learnStatus" class="fine" role="status"></p>' : ''}</details>`);
     find('pasteRows').onclick = () => paste();
-    if (!extension) return;
+    if (!extension) {
+      find('enterWatcardBalance').onclick = () => {
+        balanceAtRead = baseline(read());
+        balanceOnly();
+      };
+      return;
+    }
     bindReader(root,{},page => {
       suggestedBalance = parseMoney(page.mealBalance ?? '');
       if (page.table?.trim()) parse(page.table);
@@ -165,7 +172,8 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
       <textarea id="statementText" class="input statementText" required maxlength="500000" rows="5" aria-describedby="pasteHint" spellcheck="false" autocomplete="off" placeholder="Date, Merchant, Amount…"></textarea>
       <p class="fine">Only the purchases you confirm are saved on this device.</p>
       <p id="pasteError" class="error" role="alert"></p>
-      <button class="primary" type="submit">Read rows</button></form>`);
+      <button class="primary" type="submit">Read rows</button>${btn('backToWatCard','Back to WatCard')}</form>`);
+    find('backToWatCard').onclick = home;
     find('statementForm').onsubmit = event => {
       event.preventDefault();
       try { parse(find('statementText').value); }
@@ -182,22 +190,31 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
     }
   }
   function balanceOnly() {
-    screen('balance','Use WatCard balance?',`<p>WatCard meal funds</p>
-      <div class="accountAmount">${money(suggestedBalance)}</div>
-      <p class="fine">Your planner currently shows ${money(balanceAtRead.balance)}. Using this balance will recalculate your allowance. Your meal log stays on this device.</p>
-      <div class="accountActions spaced">${btn('keepBalance','Keep current balance')}${btn('saveWatcardBalance','Use WatCard balance',true)}</div>
-      <p id="balanceError" class="error" role="alert"></p>`);
+    const manual = suggestedBalance === null;
+    screen('balance',manual ? 'Enter meal balance' : 'Use WatCard balance?',`<form id="watcardBalanceForm">
+      ${manual ? '<label for="cardFunds">Meal funds, excluding Flex (CAD)</label><input class="input" id="cardFunds" inputmode="decimal" type="text" autocomplete="off" placeholder="0.00" required>' : `<p>WatCard meal funds</p><div class="accountAmount">${money(suggestedBalance)}</div>`}
+      <p class="fine">Your planner currently shows ${money(balanceAtRead.balance)}. Updating it recalculates your allowance and keeps your meal log.</p>
+      <div class="accountActions spaced">${btn('keepBalance','Keep current balance')}<button type="submit" class="primary" id="saveWatcardBalance">Use WatCard balance</button></div>
+      <p id="balanceError" class="error" role="alert"></p></form>`);
     find('keepBalance').onclick = home;
     const save = find('saveWatcardBalance');
-    save.onclick = async () => {
+    find('watcardBalanceForm').onsubmit = async event => {
+      event.preventDefault();
+      if (save.disabled) return;
+      const cents = manual ? parseMoney(find('cardFunds').value) : suggestedBalance;
+      if (cents === null) {
+        find('balanceError').textContent = 'Enter a balance of zero or more, with up to two decimal places.';
+        find('cardFunds').focus();
+        return;
+      }
       save.disabled = true;
       try {
         await persistProfile(profile => {
           if (!save.isConnected || !active()) throw new Error('This preview has closed.');
           checkBalance(profile);
-          return rebaseMealBalance(profile,suggestedBalance);
+          return rebaseMealBalance(profile,cents);
         });
-        if (active()) onSaved('WatCard meal balance updated.');
+        if (active()) onSaved('WatCard meal balance updated.','today');
       } catch (error) {
         if (save.isConnected) find('balanceError').textContent = error.message;
       } finally { save.disabled = false; }

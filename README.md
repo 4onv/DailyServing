@@ -2,6 +2,8 @@
 
 **Dev Winter of Creativity 2026 · Software Development & Technology**
 
+At Waterloo, a **meal plan** lets students pay ahead for campus food. When they buy lunch at a dining hall or café, they pay with their **WatCard** (their student ID), and the charge comes out of their meal balance. [Waterloo meal plans](https://uwaterloo.ca/food-services/traditional-residence-meal-plans)
+
 A Waterloo residence student has $240 left on their WatCard and twenty days until the end of exams. They’re standing in Village 1. Can they afford lunch at Mudie’s today and still have enough for dinner next week?
 
 DailyServing helps them decide. Enter the remaining meal funds, pick a dish, and confirm the debit on the receipt. The planner updates what you can spend tomorrow and keeps a day-by-day meal log. The Android app and Chrome side panel share the same planner.
@@ -10,7 +12,7 @@ DailyServing helps them decide. Enter the remaining meal funds, pick a dish, and
 
 ## Try it
 
-Watch one lunch from the campus map to the receipt in the spending journal. The 2-minute 53-second demo follows the Android app and the Chrome side panel. [Demo video (MP4)](releases/DailyServing-demo.mp4) · [Timed voiceover script](DEMO.md)
+Follow one lunch from the campus map on Android to the receipt in the Chrome side panel. The 2:43 demo includes optional English captions. [Watch the narrated demo (MP4)](releases/DailyServing-demo.mp4?raw=true) · [Demo walkthrough](DEMO.md)
 
 | Platform | Open the demo |
 | --- | --- |

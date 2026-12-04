@@ -32,3 +32,9 @@ OpenAI ImageGen produced the sample lunch scene in `www/assets/lunch.webp` and t
 The headings use Barlow Condensed by Jeremy Tribby. The interface text uses Source Sans 3 by Adobe. Both are bundled locally under the SIL Open Font License 1.1. [Barlow Condensed license](www/assets/display-license.txt) · [Source Sans 3 license](www/assets/body-license.txt)
 
 The Meal Ticket is DailyServing’s original mark. A fork is cut into a tilted cafeteria ticket, drawn in burgundy (`#542C37`) on a butter-coloured tile (`#F5E6C5`). The app header, loading screen, and platform icons share this artwork. [Transparent master](design/logo-concepts/B-meal-ticket.svg) · [App icon](www/assets/mark.svg)
+
+## Demo music
+
+The demo uses the student’s recorded narration. Codex assisted with the edit, captions and instrumental arrangement.
+
+“Between Classes” is an original instrumental arranged for this demo. The archtop guitar and plucked double bass use Karoryfer Samples’ Emilyguitar and Meatbass recordings, with the bass taken from jlearman’s Zynthian edition. The shaker and cajón come from the Versilian Community Sample Library. All four instruments use recordings released under CC0. [Emilyguitar](https://github.com/sfzinstruments/karoryfer.emilyguitar) · [Meatbass](https://github.com/jlearman/zynthian-meatbass) · [Versilian Community Sample Library](https://github.com/sgossner/VCSL) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)

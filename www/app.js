@@ -10,6 +10,7 @@ import { credits } from './credits.js';
 import { withMealHistory, addMeal, editMeal, removeMeal, rebaseMealBalance, daySpending } from './meal-history.js';
 import { spendingView, journalResults, mealForm, readMealForm, syncMealFormDate } from './spending-view.js';
 import { foodSearch, searchField } from './food-search.js';
+import { openCampusAccounts, openSetupWatCardBalance, setupWatCardAction } from './campus-account-view.js';
 
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -125,7 +126,7 @@ function plans(){
 function balanceScreen(){
   return `${back()}<div class="setupHeading"><h1>What’s left?</h1><p>${safe(plan().name)} · Enter your meal funds, excluding Flex Dollars.</p></div>
   <form id="setup"><label for="balance">Meal-plan balance (CAD)</label><div class="cash"><span>$</span><input id="balance" name="balance" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" required value="${state.done?(state.balance/100).toFixed(2):''}"></div>
-  ${button('sample','Use the $240 sample','textBtn')}
+  <div class="balanceLinks">${button('sample','Use the $240 sample','textBtn')}${setupWatCardAction()}</div>
   <div class="formGroup"><label for="term">Planning term</label><select id="term">${terms.map(t=>`<option value="${safe(t.id)}" ${t.id===state.term?'selected':''}>${safe(t.name)} · through ${dateLabel(t.end)}</option>`).join('')}</select></div>
   <p class="error" id="formError" role="alert"></p><button class="primary spaced" type="submit">See my daily serving</button></form>`;
 }
@@ -252,6 +253,9 @@ function profile() {
     <div class="formGroup"><label for="meals">Purchases per dining day</label><select id="meals">${[1,2,3,4].map(n=>`<option ${n===state.meals?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="section"><h2>Food preferences</h2></div>${setting('vegan','Vegan picks')}${setting('vegetarian','Vegetarian picks')}${setting('mild','Avoid spicy dishes')}
     <p class="fine">Vegan picks use Waterloo’s vegan menu label. Vegetarian picks include vegan dishes. Ask staff about allergens.</p>
+    <div class="section"><h2>Campus accounts</h2></div>
+    <button type="button" data-act="accounts" class="fieldBtn">${icon('card')}<span>WatCard and Waterloo LEARN</span>${icon('right',16)}</button>
+    <p class="fine accountGuest">You can always enter your balance and log meals by hand.</p>
     ${button('sources','Sources and photo credits','secondary spaced')}${button('schools','Explore other campuses','textBtn spaced')}`;
 }
 function spending() {
@@ -476,6 +480,18 @@ document.addEventListener('click',e=>{
   if(a)e.preventDefault();
   if(node.id==='headerAction'||a==='sources'){showSources();return;}
   switch(a){
+    case 'accounts':
+      showSheet('Campus accounts','<div id="campusAccounts" class="campusAccounts"></div>');
+      openCampusAccounts($('campusAccounts'),{read,persistProfile,onSaved(message){go('spending');toast(message);}});
+      break;
+    case 'watcardBalance':
+      showSheet('Use my WatCard balance','<div id="setupWatCard" class="campusAccounts"></div>');
+      openSetupWatCardBalance($('setupWatCard'),cents => {
+        $('sheet').close();
+        $('balance').value = (cents / 100).toFixed(2);
+        $('balance').focus();
+      });
+      break;
     case 'broadenMenu':
       menuQuery='';venueFilter='';openOnly=false;render();$('menuQuery').focus({preventScroll:true});break;
     case 'addMeal':openMealEditor();break;

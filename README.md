@@ -48,6 +48,14 @@ On mobile, **Use my location** asks for a single foreground location reading. Da
 
 ![Waterloo campus food map and a nearby lunch at Village 1](releases/DailyServing-campus-map.webp)
 
+## Try your Waterloo account
+
+Open **My plan → WatCard and Waterloo LEARN**. In Chrome, **Connect to LEARN** opens the university sign-in when needed. **Check LEARN session** verifies the current browser session. DailyServing keeps the result on screen and discards the identity response. The university handles passwords and multifactor authentication. The mobile app opens LEARN in your device browser. [WatNow’s browser-session approach](https://github.com/EricJujianZou/watnow) · [Brightspace session API](https://docs.valence.desire2learn.com/res/user.html)
+
+For meal funds, open the official WatCard portal and choose your balance or activity. In Chrome, invoke DailyServing on that tab and select **Read WatCard tab**. You can also paste rows with column headings on either platform. Review the purchases before saving them to Spending. Updating your meal-fund balance is a separate choice, so importing last week’s lunch does not subtract its price again. Account access is optional. [Test instructions and sample statement](INSTALL.md#test-with-your-waterloo-account) · [Waterloo’s account features](https://uwaterloo.ca/watcard/use-my-watcard)
+
+The account features have been exercised with synthetic data. A cardholder test is needed to confirm which live portal layouts the reader recognizes. A scheduled background sync would require a supported data feed. [WatCard Office](https://uwaterloo.ca/watcard/contact-us)
+
 ## Spending
 
 Open **Spending → Log a meal** to record what you ate, the date, the receipt amount and an optional location. Choose how you paid. An earlier WatCard receipt can be marked as already included in your balance. Meals paid another way appear in spending history while your WatCard allowance stays available for campus food.
@@ -58,12 +66,10 @@ The 7-day and 30-day views show daily spending, total logged, average per meal a
 
 - The planner splits the remaining balance in integer cents across the student’s dining days. The student can skip weekends and university holidays, set their usual number of campus purchases, and filter for vegan, vegetarian, or milder dishes. Under **My plan → Food preferences**, **Vegan picks** shows only dishes Waterloo labels vegan, including when both dietary filters are on. [Budget calculations](www/planner.js)
 - The campus menu opens on today’s date in Waterloo, even after you preview a different budget day. **Open now** checks scheduled service in Eastern time, including exam closures, reduced hours and published breaks. Future dates show a preview. Meal suggestions combine venue hours, menu listings and estimated debit. Public Waterloo pages supply the schedules, dated specials and end-of-term dates. A bundled snapshot supports offline use. Stock and the final price at the counter can change. [Dining hours](https://uwaterloo.ca/food-services/locations-and-hours) · [Daily menus](https://uwaterloo.ca/food-services/daily-menu)
-- HTML, CSS and JavaScript power the [shared interface](www/). A Java Android WebView, a Swift iOS WKWebView, and a Chrome Manifest V3 side panel run the same code. The user enters their balance and records purchases manually.
+- HTML, CSS and JavaScript power the [shared interface](www/). A Java Android WebView, a Swift iOS WKWebView, and a Chrome Manifest V3 side panel run the same code. Students can enter a balance and purchases by hand or review an import from their own WatCard statement.
 - The interface uses photos of Waterloo’s campus, residences and ceremonial seal. The six Value Picks have AI-generated dish illustrations. Photographer credits, licenses and original images are linked in the app and the [asset credits](ASSETS.md).
 
 ## What we built and what comes next
-
-**Optional WatCard sync is a proposed feature.** Waterloo students can already view balances and transaction history through the university. Waterloo also documents third-party WatCard integrations. We found no published instructions for an independent app to request a student's meal-fund balance and transactions with their consent. Before building sync, we would ask the WatCard Office about read-only access, a test account, and which fields a transaction contains. Waterloo's campus developer guide recommends Duo OpenID Connect for sign-in on new projects. Access to the card records is a separate question. [WatCard account features](https://uwaterloo.ca/watcard/use-my-watcard) · [University integration notice](https://uwaterloo.ca/daily-bulletin/2023-08-18) · [Campus authentication guidance](https://uwaterloo.atlassian.net/wiki/spaces/FAST/pages/5208282214/ADFS%2BAuthentication) · [WatCard Office](https://uwaterloo.ca/watcard/contact-us)
 
 Manish Shrestha’s **BudgetSmart**, the winner of KOI’s Web Micro-Apps hackathon, inspired the student-budgeting idea. It grouped spending and showed scores. Our contribution is the step before a purchase, when a student needs to choose a dish at a particular counter. We built the campus planner, Waterloo data integration, item-by-item debit preview and device interfaces. Codex assisted with research, implementation, testing and visual design. [BudgetSmart winner announcement](https://engage.koi.edu.au/t126-no-code-hackathon-web-micro-apps-with-ai-recap/) · [Artwork, fonts and asset credits](ASSETS.md)
 

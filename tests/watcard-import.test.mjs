@@ -157,3 +157,15 @@ test('checks the latest manual history, balance and plan before one atomic save'
   const cash = addMeal(before,{...manual,payment:'other'},today);
   assert.equal(preview(header+'\n'+first,cash).rows[0].status,'ready');
 });
+
+test('understands Waterloo’s pasted history and requires confirmation that an unidentified purse paid for food', () => {
+  const columns = 'Date - Time,Type,Terminal,Status,Balance,Units,Amount';
+  const sample = '2026-12-02 09:52:17,923 : FINANCIAL TRANSACTION,Sample Cafe,Approved,19,0,$-4.25';
+  const text = [columns,sample,sample.replace('$-4.25','$4.25'),sample.replace('Approved','Declined'),
+    sample.replace('FINANCIAL TRANSACTION','FINANCIAL REFUND'),sample.replace('FINANCIAL TRANSACTION','Building Access')].join('\n');
+  assert.equal(preview(text).rows[0].status,'excluded');
+  const result = preview(text,fresh(),{mealPurchasesOnly:true});
+  assert.deepEqual(result.rows.map(r=>r.status),['ready','excluded','excluded','excluded','excluded']);
+  assert.equal(result.rows[0].cents,425);
+  assert.equal(result.rows[0].time,'09:52:17');
+});

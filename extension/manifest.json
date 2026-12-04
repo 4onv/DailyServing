@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "DailyServing",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Plan your remaining campus meals from your Chrome side panel.",
   "minimum_chrome_version": "116",
-  "permissions": ["sidePanel", "activeTab"],
+  "permissions": ["sidePanel", "storage", "alarms"],
   "host_permissions": ["https://uwaterloo.ca/*"],
   "optional_permissions": ["scripting"],
-  "optional_host_permissions": ["https://learn.uwaterloo.ca/*"],
-  "background": {"service_worker": "background.js"},
+  "optional_host_permissions": ["https://learn.uwaterloo.ca/*", "https://secure.touchnet.net/*"],
+  "background": {"service_worker": "background.js", "type": "module"},
   "side_panel": {"default_path": "index.html"},
   "action": {"default_title": "Open DailyServing"},
   "icons": {

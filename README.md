@@ -52,11 +52,11 @@ On mobile, **Use my location** asks for a single foreground location reading. Da
 
 ## Try your Waterloo account
 
-Open **My plan → WatCard account → Sign in to WatCard**. This opens Waterloo’s WatCard portal, hosted by TouchNet. Complete sign-in there to view your card balance or activity. On a phone, return to DailyServing and choose **Enter meal balance** or **Paste statement rows**. Use the meal-fund balance excluding Flex Dollars. [Waterloo’s WatCard sign-in and account features](https://uwaterloo.ca/watcard/use-my-watcard)
+In desktop Chrome, open **My plan → WatCard account → Connect WatCard**. The first time, Chrome asks for access to the site that hosts WatCard. If Waterloo needs you to sign in, a small window opens beside the browser for your WatIAM login and Duo. Once signed in, stay on your original tab. Your available meal-plan balance and recent approved debits appear in the DailyServing sidebar. [Waterloo’s WatCard account guide](https://uwaterloo.ca/watcard/use-my-watcard)
 
-In Chrome, click the DailyServing extension icon on your signed-in WatCard tab and select **Read WatCard tab**. Review the purchases before saving them to Spending. Updating your meal-fund balance is a separate choice, so importing last week’s lunch does not subtract its price again. The **Waterloo LEARN (courses)** section opens the university’s separate course login. [Test instructions and sample statement](INSTALL.md#test-with-your-waterloo-account)
+WatCard lists the terminal, time and amount of a charge. Its transaction history identifies the fund by number, so choose the meal purchases you recognize before adding them to **Spending**. You can update your planner with the displayed meal balance even if you skip every transaction. A past purchase is already reflected in that balance. [Account walkthrough and sample statement](INSTALL.md#test-with-your-waterloo-account)
 
-The account features have been exercised with synthetic data. A cardholder test is needed to confirm which live portal layouts the reader recognizes. A scheduled background sync would require a supported data feed. [WatCard Office](https://uwaterloo.ca/watcard/contact-us)
+On a phone, open **Sign in to WatCard** in your browser, then return to DailyServing to enter your meal balance or paste statement rows. The guest planner and manual meal log work on every platform. **Waterloo LEARN (courses)** opens the separate course sign-in.
 
 ## Spending
 

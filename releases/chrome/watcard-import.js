@@ -6,7 +6,7 @@ const MAX_COLUMNS = 64;
 const prefix = 'watcard-import:';
 const aliases = {
   date: ['transaction date', 'date', 'posted date', 'posting date', 'date time', 'transaction date time', 'date and time', 'transaction date and time', 'datetime'],
-  merchant: ['merchant', 'merchant name', 'location', 'terminal location', 'vendor', 'outlet', 'store', 'station'],
+  merchant: ['merchant', 'merchant name', 'location', 'terminal location', 'terminal', 'vendor', 'outlet', 'store', 'station'],
   amount: ['debit amount', 'debit', 'purchase amount', 'transaction amount', 'amount', 'charge'],
   fund: ['fund', 'fund name', 'fund type', 'purse', 'account type', 'account name', 'plan name', 'wallet', 'account'],
   type: ['transaction type', 'type', 'activity type', 'activity', 'transaction'],
@@ -71,6 +71,11 @@ export function suggestMapping(headers) {
   }));
 }
 
+export function isWatCardHistory(headers) {
+  const labels = headers.map(words);
+  return ['date time','type','terminal','status','balance','units','amount'].every(label => labels.includes(label));
+}
+
 function purchaseDate(value, order) {
   const match = /^(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})$/.exec(value);
   if (!match) return null;
@@ -127,7 +132,8 @@ function readPurchase(cells, mapping, options, headers, index) {
   const columnTime = localTime(read('time'));
   const merchant = read('merchant').replace(/\s+/g,' ').trim();
   const amount = signedCents(read('amount'));
-  const cents = amount === null ? null : (options.debits === 'negative' ? -amount : amount);
+  const portalHistory = mapping.portalStatus >= 0;
+  const cents = amount === null ? null : (portalHistory || options.debits === 'negative' ? -amount : amount);
   const row = {index, date:date || '', merchant, cents, status:'excluded', reason:''};
   const exclude = reason => ({...row, reason});
   if (cells.length !== headers.length) return exclude('Row has a different number of columns than the header.');
@@ -137,7 +143,11 @@ function readPurchase(cells, mapping, options, headers, index) {
   if (cents === null || cents <= 0) return exclude('Amount is zero, invalid, or has the opposite debit sign.');
   if ((!read('fund') || !read('type')) && !options.mealPurchasesOnly) return exclude('Confirm that unlabelled rows are meal-fund purchases.');
   if (mapping.fund >= 0 && !mealFunds.test(words(read('fund')))) return exclude('Fund is missing or is not a recognized meal fund.');
-  if (mapping.type >= 0 && !purchases.test(words(read('type')))) return exclude('Activity is missing or is not a recognized purchase.');
+  if (portalHistory) {
+    if (words(read('portalStatus')) !== 'approved' || !/\bfinancial\b/.test(words(read('type')))) {
+      return exclude('WatCard did not mark this entry as an approved financial transaction.');
+    }
+  } else if (mapping.type >= 0 && !purchases.test(words(read('type')))) return exclude('Activity is missing or is not a recognized purchase.');
   // A confirmation cannot override a contradictory label or a nonzero credit column.
   if (cells.some((cell, i) => i !== mapping.reference && excludedActivity.test(words(cell)))) return exclude('Contains a credit, Flex, or other non-purchase label.');
   if (headers.some((h,i) => /^(?:credit|credits|credit amount)(?: cad)?$/.test(words(h)) && cells[i] && signedCents(cells[i]) !== 0)) return exclude('A separate credit is recorded on this row.');
@@ -199,7 +209,8 @@ export function previewStatement(table, mapping, options, profile) {
   const effective = {...mapping,
     fund:mapping.fund === -1 ? labelled.fund : mapping.fund,
     type:mapping.type === -1 ? labelled.type : mapping.type,
-    time:timeColumns.length === 1 ? timeColumns[0] : -1
+    time:timeColumns.length === 1 ? timeColumns[0] : -1,
+    portalStatus:isWatCardHistory(headers) ? headers.map(words).indexOf('status') : -1
   };
   const parsed = rows.map((cells, index) => readPurchase(cells, effective, options, headers, index));
   const candidates = parsed.filter(row => row.status === 'ready');

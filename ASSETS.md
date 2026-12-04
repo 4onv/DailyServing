@@ -27,6 +27,8 @@ OpenAI ImageGen produced the sample lunch scene in `www/assets/lunch.webp` and t
 | Small Fattoush Salad with 1 Falafel | `fattoush-falafel.webp` |
 | Dill Slaw Fries | `dill-slaw-fries.webp` |
 
+The Devpost cover uses the Meal Ticket mark and the grilled cheese illustration as references for an ImageGen cafeteria tray scene. The amounts on the ticket come from the recorded demo purchase. [Project thumbnail](releases/DailyServing-thumbnail.png)
+
 ## Type and app mark
 
 The headings use Barlow Condensed by Jeremy Tribby. The interface text uses Source Sans 3 by Adobe. Both are bundled locally under the SIL Open Font License 1.1. [Barlow Condensed license](www/assets/display-license.txt) · [Source Sans 3 license](www/assets/body-license.txt)

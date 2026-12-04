@@ -2,6 +2,18 @@
 
 Can a Waterloo student buy a grilled cheese for lunch and still have enough for dinner? Follow the same lunch decision on Android and in the Chrome side panel. [Watch the narrated demo (2:43)](releases/DailyServing-demo.mp4?raw=true)
 
+## Elevator pitch
+
+You’ve got $240 left on your meal plan and 20 days until finals end. That’s $12 a day. So what’s for lunch? DailyServing shows what’s open at Waterloo and estimates what each dish will cost on your student card. In our demo, the $7.99 grilled cheese at Mudie’s comes to $4 on your plan. That leaves $8 for dinner.
+
+**Devpost tagline**
+
+DailyServing turns your Waterloo meal plan balance into a daily budget and finds dishes you can afford at campus kitchens that are open now.
+
+[Download the Devpost project thumbnail (PNG)](releases/DailyServing-thumbnail.png?raw=true)
+
+## Walkthrough
+
 | Time | What to look for |
 | --- | --- |
 | 0:00 | The student has $240 in meal funds and 20 days left in the term. |

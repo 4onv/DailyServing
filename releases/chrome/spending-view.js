@@ -1,6 +1,7 @@
 import { money, dateLabel, parseMoney } from './planner.js';
 import { spendingSummary, daySpending } from './meal-history.js';
 import { icon } from './icons.js';
+import { foodSearch, searchField } from './food-search.js';
 
 const htmlEscapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => htmlEscapes[character]);
@@ -41,24 +42,38 @@ function mealLine(entry) {
   </button>`;
 }
 
-function journal(profile, today) {
+export function journalResults(profile, today, query = '') {
   const groups = new Map();
+  const dates = new Map();
+  const matches = foodSearch(query);
+  function matchesEntry(date, ...fields) {
+    if (!query.trim()) return true;
+    if (!dates.has(date)) dates.set(date, dateLabel(date, {weekday:'long', month:'long', day:'numeric', year:'numeric'}));
+    return matches(date, dates.get(date), date === today && 'today', ...fields);
+  }
+  let count = 0;
   for (const entry of [...(profile.entries || [])].reverse()) {
+    if (!matchesEntry(entry.date, entry.name, entry.location, entry.payment === 'other' ? 'out of pocket' : 'WatCard')) continue;
     if (!groups.has(entry.date)) groups.set(entry.date, {entries:[], cents:0});
     const group = groups.get(entry.date);
     group.entries.push(entry);
     group.cents += entry.cents;
+    count++;
   }
   const legacy = profile.legacyMeals;
-  if (legacy && legacy.count) {
+  if (legacy && legacy.count && matchesEntry(legacy.date, 'earlier purchases WatCard')) {
     if (!groups.has(legacy.date)) groups.set(legacy.date, {entries:[], cents:0});
     const group = groups.get(legacy.date);
     group.cents += legacy.cents;
     group.legacy = legacy;
+    count += legacy.count;
   }
-  if (!groups.size) return '<p class="journalEmpty">Log your first meal with the amount on your receipt.</p>';
+  const status = `${count} ${count === 1 ? 'meal' : 'meals'}${query.trim() ? ' found' : ' logged'}`;
+  if (!groups.size) return {status, html: query.trim()
+    ? '<p class="journalEmpty">Try a different meal, location or date.</p>'
+    : '<p class="journalEmpty">Log your first meal with the amount on your receipt.</p>'};
 
-  return Array.from(groups.keys()).sort().reverse().map(date => {
+  const html = Array.from(groups.keys()).sort().reverse().map(date => {
     const group = groups.get(date);
     const label = dateLabel(date, {weekday:'short', month:'short', day:'numeric', ...(date.slice(0, 4) !== today.slice(0, 4) ? {year:'numeric'} : {})});
     const old = group.legacy;
@@ -67,13 +82,16 @@ function journal(profile, today) {
       ${old ? `<div class="journalItem journalLegacy"><span class="journalItemText"><strong>${old.count} earlier ${old.count === 1 ? 'purchase' : 'purchases'}</strong><small>Saved before meal names were tracked</small></span><span class="journalItemAmount">${money(old.cents)}</span></div>` : ''}
     </section>`;
   }).join('');
+  return {status, html};
 }
 
-export function spendingView(profile, today, range = 7, todayTarget = null) {
+export function spendingView(profile, today, range = 7, todayTarget = null, query = '') {
   const windowDays = Number(range) === 30 ? 30 : 7;
   const summary = spendingSummary(profile, today, windowDays);
   const period = `${dateLabel(summary.days[0].date)} – ${dateLabel(today)}`;
   const filter = [7, 30].map(days => `<button type="button" data-range="${days}" aria-pressed="${days === windowDays}" aria-label="Last ${days} days">${days} days</button>`).join('');
+  const journal = journalResults(profile, today, query);
+  const searchable = Boolean(profile.entries?.length || profile.legacyMeals?.count || query);
   return `<div class="spendingHeading"><h1>Spending</h1><button class="primary addMealButton" type="button" data-act="addMeal">Log a meal</button></div>
     <section class="spendingPanel" aria-label="Spending summary">
       <div class="spendingControls"><span>${period}</span><div class="spendingRange" role="group" aria-label="Spending period">${filter}</div></div>
@@ -83,7 +101,9 @@ export function spendingView(profile, today, range = 7, todayTarget = null) {
     </section>
     ${summary.topLocation ? `<p class="spendingTop"><span>Most spent at <b>${escape(summary.topLocation.name)}</b></span><strong>${money(summary.topLocation.cents)}</strong></p>` : ''}
     <div class="section journalTitle"><h2>Meal log</h2><small>All dates</small></div>
-    ${journal(profile, today)}`;
+    ${searchable ? searchField('journalQuery','clearJournalQuery','Meal log search','Meal, location or date',query,'journalResults') : ''}
+    <p class="searchCount" id="journalCount" role="status"${searchable ? '' : ' hidden'}>${journal.status}</p>
+    <div id="journalResults">${journal.html}</div>`;
 }
 
 export function mealForm(today, entry) {

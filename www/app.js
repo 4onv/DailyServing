@@ -8,7 +8,8 @@ import { requestDeviceLocation } from './native-location.js';
 import { icon } from './icons.js';
 import { credits } from './credits.js';
 import { withMealHistory, addMeal, editMeal, removeMeal, rebaseMealBalance, daySpending } from './meal-history.js';
-import { spendingView, mealForm, readMealForm, syncMealFormDate } from './spending-view.js';
+import { spendingView, journalResults, mealForm, readMealForm, syncMealFormDate } from './spending-view.js';
+import { foodSearch, searchField } from './food-search.js';
 
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -31,6 +32,7 @@ function read() {
 let state=read(),stage=state.done?'today':'school',selectedSchool=state.done?uw:null,selectedDate='',venueFilter='',activeItems=[],liveItems=new Map(),pending=new Map(),statusText=new Map();
 let selectedPlan=state.plan, toastTimer,schoolLimit=40,activeItem;
 let spendingRange=7, editingMeal=null, setupBaseline=null;
+let menuQuery='', journalQuery='';
 const attempted=new Map();
 const term=()=>terms.find(t=>t.id===state.term)||defaultTerm();
 const plan=(id=selectedPlan)=>waterloo.plans.find(p=>p.id===id)||waterloo.plans[0];
@@ -194,10 +196,15 @@ function todayView() {
     ${specials.length?`<div class="section"><h2>Dining hall specials</h2></div>${specials.map(item=>foodRow(item)).join('')}`:''}
     <p class="note">On an active ${safe(plan(state.plan).name)} plan, meal funds cover half the eligible food price.</p>`;
 }
-function menuView(){
-  const date=menuDate();
-  const isToday=date===today, nowOnly=isToday && openOnly;
-  const list=cards(date,nowOnly ? clock : null).filter(matches).filter(i=>!venueFilter||i.venueId===venueFilter);
+function menuResults(date) {
+  const nowOnly=date===today && openOnly;
+  const search=foodSearch(menuQuery);
+  const list=cards(date,nowOnly ? clock : null).filter(matches).filter(item=>{
+    if (venueFilter && item.venueId!==venueFilter) return false;
+    const loc=venue(item.venueId), code=venueBuildingCodes[item.venueId];
+    return search(item.name,item.station,loc?.name,loc?.location,code,campusBuildings[code]?.name);
+  });
+  const status=`${list.length} menu ${list.length===1?'item':'items'}${nowOnly?' · Open now':''}`;
   const priced=list.filter(i=>i.price!=null), daily=list.filter(i=>i.price==null);
   // Surface each distinct dish before its additional campus locations.
   const names=new Set(), first=[], otherLocations=[];
@@ -206,12 +213,23 @@ function menuView(){
     names.add(item.name);
   }
   const fixed=[...first,...otherLocations];
+  const html=list.length
+    ? (fixed.length?`<div class="section"><h2>Value picks</h2></div>${fixed.map(item=>foodRow(item)).join('')}`:'')
+      +(daily.length?`<div class="section"><h2>Residence specials</h2></div>${daily.map(item=>foodRow(item)).join('')}`:'')
+    : `<div class="menuEmpty"><strong>No matching dishes</strong><p>${nowOnly?'Try all hours or change your filters.':'Try another location, search or date.'}</p>
+       ${menuQuery||venueFilter||nowOnly?button('broadenMenu','Show all locations and hours','textBtn'):''}</div>`;
+  return {status,html};
+}
+function menuView(){
+  const date=menuDate(), isToday=date===today, results=menuResults(date);
   const loc=venue(venueFilter);
   const status=loc && venueService(loc,date,clock);
   const venuePhoto=loc && foodPhoto({venueId:loc.id});
   const dateText=dateLabel(date,{weekday:'short',month:'short',day:'numeric'});
   const snapshot=waterloo.dailySnapshot?.[date];
+  const preferences=[state.vegan?'Vegan':state.vegetarian?'Vegetarian':'',state.mild?'Mild':''].filter(Boolean);
   return `<header class="menuHeading"><h1>Campus menu</h1><p class="sub">${isToday?`Waterloo · ${dateText} · <time id="campusTime">${clock.time}</time>`:`Preview · ${dateText} · Waterloo time`}</p></header>
+  ${searchField('menuQuery','clearMenuQuery','Menu search','Dish, station or building',menuQuery,'menuResults')}
   <div class="menuFilters">
   <div class="dateFilters"><div><label for="menuDay">Menu date</label><input class="input" type="date" id="menuDay" value="${date}" min="${today}" max="${terms.at(-1).end > today ? terms.at(-1).end : today}">
   </div>${isToday?`<label class="setting"><span class="grow">Open now</span><input id="openOnly" type="checkbox" ${openOnly?'checked':''}></label>`:button('menuToday','Back to today','textBtn')}</div>
@@ -221,8 +239,8 @@ function menuView(){
     return `<option value="${safe(v.id)}" ${venueFilter===v.id?'selected':''}>${safe(v.name)} (${safe(building)}) · ${safe(info.label)}</option>`;
   }).join('')}</select></div>
   ${loc?`<div class="venueInfo">${venuePhoto?`<img src="assets/photos/${venuePhoto.file}.webp" alt="${venuePhoto.caption}">`:icon('clock',18)}<div><strong>${safe(loc.location)}</strong><small>${safe(status.label)}${loc.subwayOnly && date>=loc.subwayOnly[0] && date<=loc.subwayOnly[1]?' · Subway only':''}</small></div></div>`:''}
-  <div class="section"><h2>Value picks</h2></div>${fixed.map(foodRow).join('')||`<p class="empty gap">${nowOnly?'No matching picks at open venues.':'No matching priced items for this day.'}</p>`}
-  <div class="section"><h2>Residence specials</h2></div>${daily.map(foodRow).join('')||'<p class="empty gap">No matching specials listed.</p>'}
+  <div class="menuMatchLine"><p class="searchCount" id="menuCount" role="status">${results.status}</p>${preferences.length?`<button class="prefSummary" data-act="profile" aria-label="Edit food preferences: ${preferences.join(', ')}">${icon('leaf',15)}${preferences.join(' · ')}</button>`:''}</div>
+  <div id="menuResults">${results.html}</div>
   <p class="fine">${safe(statusText.get(date)||(snapshot?'Saved Waterloo menu.':'Checking Waterloo’s menu…'))}</p>
   ${button('refresh','Refresh menu','secondary spaced')}<p class="note">${source(loc?.url || waterloo.sources.hours,'Waterloo dining hours')}</p>`;
 }
@@ -239,7 +257,7 @@ function profile() {
 function spending() {
   const currentDays=days(), spent=daySpending(state,today,'watcard').cents;
   const target=currentDays[0]===today ? Math.ceil((state.balance+spent)/currentDays.length) : null;
-  return spendingView(state,today,spendingRange,target);
+  return spendingView(state,today,spendingRange,target,journalQuery);
 }
 function openMealEditor(entry) {
   editingMeal=entry || null;
@@ -315,11 +333,29 @@ function displayMap(model) {
     onMeal(index){const meal=model.meals[index];if(meal)detail(meal.item);},
     onVenue(id){
       if(!model.venues.some(v=>v.id===id))return;
-      venueFilter=id;browseDate='';openOnly=true;go('menu');
+      venueFilter=id;menuQuery='';browseDate='';openOnly=true;go('menu');
     }
   });
 }
 
+function replacePage(markup) {
+  const main=$('main'), active=document.activeElement;
+  const field=active?.closest('.foodSearch');
+  if (field?.parentNode===main) {
+    const next=document.createElement('template');
+    next.innerHTML=markup;
+    const replacement=next.content.getElementById(active.id)?.closest('.foodSearch');
+    if (replacement?.parentNode===next.content) {
+      // A feed or storage event may arrive mid-word. Keep the focused field and mobile keyboard mounted.
+      while (field.previousSibling) field.previousSibling.remove();
+      while (field.nextSibling) field.nextSibling.remove();
+      while (replacement.previousSibling) field.before(next.content.firstChild);
+      while (replacement.nextSibling) main.append(replacement.nextSibling);
+      return;
+    }
+  }
+  main.innerHTML=markup;
+}
 function render(){
   theme();activeItems=[];
   const views={school:schoolView,preview,plans,balance:balanceScreen,today:todayView,menu:menuView,spending,profile};
@@ -328,7 +364,7 @@ function render(){
     const model=getMapModel();
     $('main').innerHTML=campusMapView(model);
     displayMap(model);mapMounted=true;
-  } else $('main').innerHTML=views[stage]();
+  } else replacePage(views[stage]());
   $('nav').innerHTML=['today','menu','map','spending','profile'].includes(stage)?[['today','tray','Serving'],['menu','menu','Menu'],['map','pin','Map'],['spending','chart','Spending'],['profile','sliders','My plan']].map(([key,i,label])=>`<button ${stage===key?'aria-current="page"':''} data-act="${key}">${icon(i,21)}${label}</button>`).join(''):'';
   if(['today','menu','map'].includes(stage)&&!attempted.has(menuDate()))queueMicrotask(()=>refreshMenu(false));
 }
@@ -432,10 +468,16 @@ document.addEventListener('click',e=>{
     if (entry) openMealEditor(entry);
     return;
   }
+  if (node.id==='clearMenuQuery' || node.id==='clearJournalQuery') {
+    const field=$(node.id==='clearMenuQuery'?'menuQuery':'journalQuery');
+    field.value='';updateSearchResults(field);field.focus({preventScroll:true});return;
+  }
   const a=node.dataset.act;
   if(a)e.preventDefault();
   if(node.id==='headerAction'||a==='sources'){showSources();return;}
   switch(a){
+    case 'broadenMenu':
+      menuQuery='';venueFilter='';openOnly=false;render();$('menuQuery').focus({preventScroll:true});break;
     case 'addMeal':openMealEditor();break;
     case 'removeMeal':{
       const entry=editingMeal;
@@ -483,7 +525,26 @@ document.addEventListener('click',e=>{
     }
   }
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){schoolLimit=40;updateSchools();}});
+function updateSearchResults(field) {
+  if (field.id==='menuQuery') {
+    menuQuery=field.value;
+    activeItems=[];
+    const results=menuResults(menuDate());
+    $('menuResults').innerHTML=results.html;
+    $('menuCount').textContent=results.status;
+    $('clearMenuQuery').hidden=!menuQuery;
+  } else if (field.id==='journalQuery') {
+    journalQuery=field.value;
+    const results=journalResults(state,today,journalQuery);
+    $('journalResults').innerHTML=results.html;
+    $('journalCount').textContent=results.status;
+    $('clearJournalQuery').hidden=!journalQuery;
+  }
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){schoolLimit=40;updateSchools();}
+  else if (e.target.type==='search') updateSearchResults(e.target);
+});
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='planFamily'){
@@ -497,12 +558,12 @@ document.addEventListener('change',e=>{
     const key=el.dataset.pref || 'meals', value=el.dataset.pref ? el.checked : Number(el.value);
     persistProfile(p=>({...p,[key]:value})).then(()=>{selectedDate='';toast('Preferences saved.');}).catch(err=>{render();toast(err.message);});
   }
-  if(el.id==='venue'){venueFilter=el.value;render();}
+  if(el.id==='venue'){venueFilter=el.value;render();$('venue').focus({preventScroll:true});}
   if(el.id==='menuDay'){
     if(el.validity.valid)browseDate=el.value===today?'':el.value;
-    render();
+    render();$('menuDay').focus({preventScroll:true});
   }
-  if(el.id==='openOnly'){openOnly=el.checked;render();}
+  if(el.id==='openOnly'){openOnly=el.checked;render();$('openOnly').focus({preventScroll:true});}
   if(el.id==='viewDay'){selectedDate=el.value;render();}
 });
 document.addEventListener('submit',e=>{

@@ -10,13 +10,15 @@ DailyServing helps them decide. Enter the remaining meal funds, pick a dish, and
 
 ## Try it
 
+Watch one lunch from the campus map to the receipt in the spending journal. The 2-minute 53-second demo follows the Android app and the Chrome side panel. [Demo video (MP4)](releases/DailyServing-demo.mp4) · [Timed voiceover script](DEMO.md)
+
 | Platform | Open the demo |
 | --- | --- |
 | Chrome 116+ on desktop | [Download the extension ZIP](releases/DailyServing-Chrome.zip?raw=true), extract it, then open `chrome://extensions`. Enable **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`. Open DailyServing from the Extensions menu. |
 | Android 8+ | [Download the demo APK](releases/DailyServing-debug.apk?raw=true) and install it on a device with a current Android System WebView. |
 | iPhone or iPad | Open the [iOS project](ios/) in Xcode 16+ on a Mac and run it on an iOS 16+ simulator. |
 
-Choose the **Waterloo demo**, select a residence plan, and use the **$240 sample balance**. An MKV or off-campus student can choose **Advantage E**. A Village 1 student can choose **Traditional C**. Each installation saves the balance and purchases on that device. [2½-minute walkthrough](DEMO.md) · [Build and installation instructions](INSTALL.md)
+Choose the **Waterloo demo**, select a residence plan, and use the **$240 sample balance**. An MKV or off-campus student can choose **Advantage E**. A Village 1 student can choose **Traditional C**. Each installation saves the balance and purchases on that device. [Build and installation instructions](INSTALL.md)
 
 ## One lunch, in dollars
 
@@ -38,7 +40,9 @@ Students in traditional residences can choose Traditional A–C. Students living
 
 ## Find lunch on campus
 
-Open **Map** and choose a starting building, such as **MKV** or **SLC**. Pan or zoom the campus map, select a dining building, then open a dish or an outlet’s menu. Nearby suggestions use Waterloo’s current service hours, your food preferences and the amount available per purchase. Published-price dishes within budget appear first. Specials with unlisted prices show **Counter price**. Distances are straight-line estimates to buildings.
+On **Menu**, type `v1 tomato` to find the Tomato Grilled Cheese at Mudie’s when it’s offered. Search accepts dishes, stations, outlets and building names or codes. You can narrow the results by date and outlet, or use **Open now** to check what’s serving at this hour. Your saved food preferences still apply.
+
+On **Map**, search for **V1**, **Mudie’s** or a landmark such as **Ring Road**. Enlarge the map to see nearby buildings and paths. Select a dining building to see its outlets and hours, then open the menu. Choose a starting building such as **MKV** to see nearby meals. Suggestions use Waterloo’s current service hours, your food preferences and the amount available per purchase. Published-price dishes within budget appear first. Specials with unlisted prices show **Counter price**. Distances are straight-line estimates to buildings.
 
 On mobile, **Use my location** asks for a single foreground location reading. DailyServing calculates distances on the device and clears the reading when you leave the map. You can also choose a building on mobile or in the Chrome sidebar. The map ships with the app and works offline alongside the saved campus menu. Its 60 searchable buildings include the 15 buildings that house Waterloo’s 28 listed dining outlets. [Map data and attribution](MAP-DATA.md)
 
@@ -48,7 +52,7 @@ On mobile, **Use my location** asks for a single foreground location reading. Da
 
 Open **Spending → Log a meal** to record what you ate, the date, the receipt amount and an optional location. Choose how you paid. An earlier WatCard receipt can be marked as already included in your balance. Meals paid another way appear in spending history while your WatCard allowance stays available for campus food.
 
-The 7-day and 30-day views show daily spending, total logged, average per meal and the location where you spent the most. The journal keeps older dates and lets you correct or delete an entry. History stays on the device. Profiles upgraded from the previous release retain the purchase total that version saved, labeled as earlier purchases.
+The 7-day and 30-day views show daily spending, total logged, average per meal and the location where you spent the most. In **Meal log**, search all dates by meal, location or date. For example, `Dec 3 Mudies` brings up that day’s receipts from Mudie’s, even if the chart shows a different week. Tap a receipt to correct or delete it. History stays on the device. Profiles upgraded from the previous release retain the purchase total that version saved, labeled as earlier purchases.
 
 ## How it works
 

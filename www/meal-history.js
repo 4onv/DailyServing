@@ -28,10 +28,12 @@ function makeEntry(input, today, id, plan, term, payment = 'watcard') {
   if (name.length > 160 || location.length > 160) throw new Error('Keep meal and location names under 161 characters.');
   if (!validDate(input.date) || !validDate(today) || input.date > today) throw new Error('Choose today or an earlier meal date.');
   if (!validCents(input.cents)) throw new Error('Enter a valid amount of zero or more.');
-  if (!['watcard', 'other'].includes(payment)) throw new Error('Choose how you paid for this meal.');
+  if (!['watcard', 'card', 'other'].includes(payment)) throw new Error('Choose how you paid for this meal.');
   if (payment === 'watcard' && typeof input.deduct !== 'boolean') throw new Error('Choose whether this meal should change your balance.');
   if (typeof id !== 'string' || !id.trim()) throw new Error('This meal needs an ID. Reopen the meal form and try again.');
-  return {id, date: input.date, name, location, cents: input.cents, deduct: payment === 'watcard' && input.deduct, plan: payment === 'watcard' ? plan : null, term, payment};
+  return {id, date: input.date, name, location, cents: input.cents, deduct: payment === 'watcard' && input.deduct, plan: payment === 'watcard' ? plan : null, term, payment,
+    ...(input.time ? {time:input.time} : {}), ...(input.terminal ? {terminal:input.terminal} : {}),
+    ...(typeof input.dining === 'boolean' ? {dining:input.dining} : {})};
 }
 
 function changeBalance(profile, difference) {
@@ -70,7 +72,7 @@ export function editMeal(profile, id, input, today) {
   const old = state.entries[index];
   const plan = input.plan === undefined ? old.plan : input.plan;
   const term = input.term === undefined ? old.term : input.term;
-  const updated = makeEntry(input, today, old.id, plan, term, input.payment ?? old.payment);
+  const updated = makeEntry({...input,time:input.date === old.date ? old.time : '',terminal:old.terminal,dining:input.dining ?? old.dining}, today, old.id, plan, term, input.payment ?? old.payment);
   const difference = (old.deduct ? old.cents : 0) - (updated.deduct ? updated.cents : 0);
   const balance = changeBalance(state, difference);
   const entries = state.entries.slice();

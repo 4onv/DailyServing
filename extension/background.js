@@ -63,7 +63,7 @@ chrome.runtime.onConnect.addListener(port => {
       // Gives interrupted workers a wake-up even if Chrome has no other extension events.
       await chrome.alarms.create(expiry, {when:Date.now() + 12 * 60000});
       const data = await syncWatCard(chrome, {
-        parentWindowId:message.parentWindowId, balanceOnly:message.balanceOnly === true,
+        parentWindowId:message.parentWindowId, balanceOnly:message.balanceOnly === true,historyRange:message.historyRange,
         signal:controller.signal, progress:text => send({type:'progress',text}), remember
       });
       send({type:'result', data});

@@ -1,6 +1,6 @@
 import { campusDate, money, parseMoney } from './planner.js';
 import { rebaseMealBalance } from './meal-history.js';
-import { parseStatement, suggestMapping, previewStatement, applyStatement, isWatCardHistory } from './watcard-import.js';
+import { parseStatement, suggestMapping, previewStatement, applyStatement, isWatCardHistory, saveCardHistory } from './watcard-import.js';
 
 const extension = location.protocol === 'chrome-extension:';
 const nativeShell = location.hostname === 'dailyserving.local';
@@ -11,17 +11,18 @@ const btn = (id, label, primary = false) => `<button type="button" id="${id}" cl
 const link = (url, label, primary = false) => `<a class="accountExternal${primary ? ' primary accountSignIn' : ''}" href="${url}" ${nativeShell ? '' : 'target="_blank"'} rel="noopener noreferrer">${label}<span aria-hidden="true">↗</span></a>`;
 
 export function setupWatCardAction() {
-  return extension ? '<button type="button" class="textBtn" data-act="watcardBalance">Use my WatCard balance</button>' : link(watcardUrl,'Sign in to WatCard');
+  return extension ? '<button type="button" class="textBtn" data-act="watcardBalance">Use my WatCard balance and history</button>' : link(watcardUrl,'Sign in to WatCard');
 }
 
-function connectionControls(balanceOnly = false) {
-  return `<p id="connectHint">DailyServing will read your ${balanceOnly ? 'meal-plan balance' : 'meal-plan balance and recent WatCard debits'} and show ${balanceOnly ? 'it' : 'them'} here. If Waterloo asks you to sign in, a small window will open.</p>
+function connectionControls(setup = false) {
+  return `<p id="connectHint">Connect to save your WatCard purchases in Spending on this device. Waterloo may open a small sign-in window.</p>
+    ${setup ? '' : '<label class="accountOption"><input type="checkbox" id="syncBalance" checked><span>Also update my meal-plan balance</span></label>'}
     <div class="accountActions"><button type="button" class="primary" id="connectWatcard" aria-describedby="connectHint" disabled>Connect WatCard</button>
       <button type="button" class="secondary" id="cancelWatcard" hidden>Cancel</button></div>
     <p id="readerStatus" class="fine" role="status" aria-live="polite"></p>`;
 }
 
-function bindConnection(root, {balanceOnly = false, onStart, onResult}) {
+function bindConnection(root, {historyRange, onStart, onResult}) {
   const connect = root.querySelector('#connectWatcard'), cancel = root.querySelector('#cancelWatcard');
   const status = root.querySelector('#readerStatus'), forget = root.querySelector('#forgetWatcard');
   const active = () => connect.isConnected && root.closest('dialog')?.open;
@@ -62,10 +63,10 @@ function bindConnection(root, {balanceOnly = false, onStart, onResult}) {
       status.textContent = 'Opening WatCard…';
       try {
         onStart?.();
-        const page = await connection.connectWatCard({balanceOnly, signal, onProgress(message) {
+        const page = await connection.connectWatCard({historyRange, signal, onProgress(message) {
           if (active() && !signal.aborted) status.textContent = message;
         }});
-        if (active() && !signal.aborted) onResult(page);
+        if (active() && !signal.aborted) await onResult(page);
       } catch (error) {
         if (active()) status.textContent = signal.aborted ? 'WatCard connection cancelled.' : error.message;
       } finally {
@@ -83,12 +84,12 @@ function bindConnection(root, {balanceOnly = false, onStart, onResult}) {
   return stop;
 }
 
-export function openSetupWatCardBalance(root, onBalance) {
+export function openSetupWatCardBalance(root, historyRange, onBalance) {
   root.innerHTML = connectionControls(true);
-  const stop = bindConnection(root,{balanceOnly:true,onResult(page) {
+  const stop = bindConnection(root,{historyRange,onResult(page) {
     const cents = parseMoney(page.mealBalance ?? '');
-    if (cents === null) throw new Error(page.warnings?.join(' ') || 'WatCard did not return a meal-plan balance. You can close this window and enter it yourself.');
-    onBalance(cents);
+    if (cents === null && !page.table) throw new Error(page.warnings?.join(' ') || 'WatCard did not return a balance or purchases.');
+    onBalance(cents,page);
   }});
   function discard() {
     stop();
@@ -149,12 +150,12 @@ function showLearn(root, learn) {
   return () => origins?.removeListener(removed);
 }
 
-export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
+export function openCampusAccounts(root, {read, persistProfile, onSaved,historyRange}) {
   const dialog = root.closest('dialog');
   const title = dialog.querySelector('#sheetTitle');
   const find = id => root.querySelector('#' + id);
   const active = () => dialog.open && root.isConnected;
-  let table, stopLearn, stopConnection, balanceAtRead, suggestedBalance;
+  let table, stopLearn, stopConnection, balanceAtRead;
 
   function screen(next, heading, html) {
     stopConnection?.();
@@ -181,7 +182,6 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
 
   function home() {
     table = null;
-    suggestedBalance = null;
     screen('home','WatCard account',`<section class="accountSection">
       ${extension ? connectionControls() + '<button type="button" class="textBtn" id="forgetWatcard" hidden>Remove WatCard access</button>' : `<p>Sign in to Waterloo’s WatCard portal to see your meal funds and transaction history.</p>
       ${link(watcardUrl,'Sign in to WatCard',true)}
@@ -200,6 +200,7 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
     };
     if (!extension) return;
     stopConnection = bindConnection(root,{
+      historyRange,
       onStart() { balanceAtRead = baseline(read()); },
       onResult: connectedResult
     });
@@ -211,32 +212,26 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
     });
   }
 
-  function connectedResult(page) {
-    const profile = read(), today = campusDate();
-    if (profile.plan !== balanceAtRead.plan || profile.term !== balanceAtRead.term) {
-      throw new Error('Your plan changed while connecting. Connect again to see the latest details.');
-    }
-    suggestedBalance = parseMoney(page.mealBalance ?? '');
-    const settings = {today,dateOrder:'ISO',debits:'positive',mealPurchasesOnly:true};
-    const warnings = [...(page.warnings || [])];
-    let preview = {rows:[], today, balanceBefore:profile.balance, plan:profile.plan, term:profile.term};
-    let complete = page.historyComplete === true;
-    if (page.table?.trim()) {
-      try {
-        table = parseStatement(page.table);
-        preview = previewStatement(table,suggestMapping(table.headers),settings,profile);
-      } catch (error) {
-        complete = false;
-        warnings.push('Couldn’t read the transaction list. ' + error.message);
+  async function connectedResult(page) {
+    const today=campusDate(), updateBalance=find('syncBalance').checked;
+    const balance=parseMoney(page.mealBalance ?? '');
+    let added=0;
+    await persistProfile(profile=>{
+      if (!active() || !find('syncBalance')) throw new Error('The connection was closed.');
+      if (profile.plan!==balanceAtRead.plan || profile.term!==balanceAtRead.term) throw new Error('Your plan changed. Connect again to load its history.');
+      let next=saveCardHistory(profile,page,today);
+      added=next.watcardSync.added;
+      if (updateBalance && balance!==null) {
+        if (profile.balance===balanceAtRead.balance || profile.balance===balance) next=rebaseMealBalance(next,balance);
+        else next.watcardSync.warnings.push('Your planner balance changed during sync. Its newer value was kept.');
       }
-    }
-    if (!complete && !warnings.length) warnings.push('WatCard returned only part of the transaction history. You can reconnect to try again.');
-    purchaseReview(preview,null,settings,{complete,warnings});
+      return next;
+    });
+    if (active()) onSaved(added ? added+' new '+(added===1?'purchase':'purchases')+' in Spending.' : 'WatCard checked. See your history in Spending.');
   }
 
   function paste() {
     table = null;
-    suggestedBalance = null;
     balanceAtRead = baseline(read());
     screen('paste','Paste WatCard transactions',`<form id="statementForm">
       <label for="statementText">Statement rows</label>
@@ -262,9 +257,8 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
     }
   }
   function balanceOnly() {
-    const manual = suggestedBalance === null;
-    screen('balance',manual ? 'Enter meal balance' : 'Use WatCard balance?',`<form id="watcardBalanceForm">
-      ${manual ? '<label for="cardFunds">Meal funds, excluding Flex (CAD)</label><input class="input" id="cardFunds" inputmode="decimal" type="text" autocomplete="off" placeholder="0.00" required>' : `<p>WatCard meal funds</p><div class="accountAmount">${money(suggestedBalance)}</div>`}
+    screen('balance','Enter meal balance',`<form id="watcardBalanceForm">
+      <label for="cardFunds">Meal funds, excluding Flex (CAD)</label><input class="input" id="cardFunds" inputmode="decimal" type="text" autocomplete="off" placeholder="0.00" required>
       <p class="fine">Your planner currently shows ${money(balanceAtRead.balance)}. Updating it recalculates your allowance and keeps your meal log.</p>
       <div class="accountActions spaced">${btn('keepBalance','Keep current balance')}<button type="submit" class="primary" id="saveWatcardBalance">Use WatCard balance</button></div>
       <p id="balanceError" class="error" role="alert"></p></form>`);
@@ -273,7 +267,7 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
     find('watcardBalanceForm').onsubmit = async event => {
       event.preventDefault();
       if (save.disabled) return;
-      const cents = manual ? parseMoney(find('cardFunds').value) : suggestedBalance;
+      const cents = parseMoney(find('cardFunds').value);
       if (cents === null) {
         find('balanceError').textContent = 'Enter a balance of zero or more, with up to two decimal places.';
         find('cardFunds').focus();
@@ -344,53 +338,43 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved}) {
     };
   }
 
-  function purchaseReview(preview, mapping, settings, connection = null) {
+  function purchaseReview(preview, mapping, settings) {
     const ready = preview.rows.filter(row => row.status === 'ready');
     const skipped = preview.rows.filter(row => row.status !== 'ready');
     const labels = row => `<strong>${safe(row.merchant || 'Statement row ' + (row.index + 1))}</strong>
       <small>${safe([row.date,row.time].filter(Boolean).join(' · '))}</small>`;
-    const purchases = ready.map(row => `<li><label class="accountOption"><input type="checkbox" name="purchase" value="${row.index}" aria-describedby="debit-${row.index}" ${connection ? '' : 'checked'}>
+    const purchases = ready.map(row => `<li><label class="accountOption"><input type="checkbox" name="purchase" value="${row.index}" aria-describedby="debit-${row.index}" checked>
       <span>${labels(row)}</span></label><b id="debit-${row.index}">${money(row.cents)}</b></li>`).join('');
     const skippedItems = skipped.map(row => `<li><div>${labels(row)}<small>${safe(row.reason)}</small></div>${Number.isSafeInteger(row.cents) && row.cents > 0 ? `<b>${money(row.cents)}</b>` : ''}</li>`).join('');
-    const balanceFound = suggestedBalance !== null;
-    const snapshot = connection ? `<section class="accountSnapshot"><h3>Meal-plan balance</h3>
-      ${balanceFound ? `<div class="accountAmount">${money(suggestedBalance)}</div>
-        <label class="accountOption"><input id="useStatementBalance" type="checkbox" checked><span>Use this balance in my planner</span></label>` : '<p>Balance unavailable.</p>'}</section>
-      ${connection.warnings.map(warning => `<p class="fine accountWarning">${safe(warning)}</p>`).join('')}
-      <h3>Recent WatCard debits</h3>` : '';
-    const empty = connection ? (preview.rows.length ? 'All returned debits are listed below.' : connection.complete ? 'No approved debits in the period Waterloo returned.' : 'No debits were available to display.') : 'No new purchases to import with these settings.';
-    screen('review',connection ? 'Your WatCard' : 'Review purchases',`<form id="purchaseReview">
-      ${snapshot}
-      ${ready.length ? `<p>${connection ? 'Select the purchases you paid for with meal funds. Waterloo’s list can also include Flex spending.' : 'Choose purchases to add to your meal log.'}</p><ul class="accountRows">${purchases}</ul>` : `<p>${empty}</p>`}
+    screen('review','Review purchases',`<form id="purchaseReview">
+      ${ready.length ? `<p>Choose purchases to add to your meal log.</p><ul class="accountRows">${purchases}</ul>` : '<p>No new purchases to import with these settings.</p>'}
       ${skipped.length ? `<details><summary>${skipped.length} skipped ${skipped.length === 1 ? 'row' : 'rows'}</summary><ul class="accountRows">${skippedItems}</ul></details>` : ''}
-      ${connection ? '' : `<p class="fine">Importing adds to your log. To update the allowance too, use your current meal-fund balance from WatCard.</p>
-      <label class="accountOption"><input id="useStatementBalance" type="checkbox"><span>Also update my meal-fund balance${suggestedBalance !== null ? ' to ' + money(suggestedBalance) : ''}</span></label>
+      <p class="fine">Importing adds to your log. To update the allowance too, use your current meal-fund balance from WatCard.</p>
+      <label class="accountOption"><input id="useStatementBalance" type="checkbox"><span>Also update my meal-fund balance</span></label>
       <div id="snapshotField" hidden><label for="statementBalance">Current meal funds, excluding Flex (CAD)</label>
-        <input id="statementBalance" class="input" inputmode="decimal" type="text" autocomplete="off" value="${suggestedBalance === null ? '' : (suggestedBalance/100).toFixed(2)}">
-        <p class="fine">Replaces the planner balance of ${money(balanceAtRead.balance)}.</p></div>`}
+        <input id="statementBalance" class="input" inputmode="decimal" type="text" autocomplete="off">
+        <p class="fine">Replaces the planner balance of ${money(balanceAtRead.balance)}.</p></div>
       <p id="reviewError" class="error" role="alert"></p>
       <button type="submit" class="primary" id="importPurchases">Save selected purchases</button>
-      ${connection ? btn('backToWatCard','Back to WatCard') : btn('adjustColumns','Adjust statement settings')}</form>`);
+      ${btn('adjustColumns','Adjust statement settings')}</form>`);
     const form = find('purchaseReview'), save = find('importPurchases'), include = find('useStatementBalance');
     const selected = () => Array.from(form.querySelectorAll('[name=purchase]:checked'),box => Number(box.value));
     function update() {
       const count = selected().length;
       const updateBalance = !!include?.checked;
-      if (!connection) find('snapshotField').hidden = !updateBalance;
+      find('snapshotField').hidden = !updateBalance;
       save.disabled = !count && !updateBalance;
-      save.hidden = !!connection && !ready.length && !balanceFound;
       const purchases = `${count} ${count === 1 ? 'purchase' : 'purchases'}`;
       save.textContent = count ? (updateBalance ? 'Save balance and ' : 'Save ') + purchases : 'Save balance';
     }
     form.onchange = update;
     update();
-    if (connection) find('backToWatCard').onclick = home;
-    else find('adjustColumns').onclick = () => mappingForm(mapping,settings);
+    find('adjustColumns').onclick = () => mappingForm(mapping,settings);
     form.onsubmit = async event => {
       event.preventDefault();
       if (save.disabled) return;
       const indices = selected();
-      const balanceCents = include?.checked ? (connection ? suggestedBalance : parseMoney(find('statementBalance').value)) : null;
+      const balanceCents = include?.checked ? parseMoney(find('statementBalance').value) : null;
       if (include?.checked && balanceCents === null) {
         find('reviewError').textContent = 'Enter a balance of zero or more, with up to two decimal places.';
         find('statementBalance').focus();

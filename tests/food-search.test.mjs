@@ -36,6 +36,6 @@ test('filtering the journal leaves chart totals untouched and escapes user input
   const initial = spendingView(profile, today, 30);
   const filtered = spendingView(profile, today, 30, null, '"><img src=x>');
   assert.equal(initial.split('class="section journalTitle"')[0], filtered.split('class="section journalTitle"')[0]);
-  assert.match(filtered, /0 meals found/);
+  assert.match(filtered, /0 purchases found/);
   assert.doesNotMatch(filtered, /<img src=x>/);
 });

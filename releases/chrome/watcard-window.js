@@ -75,7 +75,7 @@ async function boundedRead(promise, signal) {
   }
 }
 
-async function readView(api, owner, kind, signal) {
+async function readView(api, owner, kind, signal, historyRange) {
   signal.throwIfAborted();
   const target = viewUrls[kind];
   const tab = await api.tabs.get(owner.tabId);
@@ -90,7 +90,7 @@ async function readView(api, owner, kind, signal) {
   });
   signal.throwIfAborted();
   const frames = await boundedRead(api.scripting.executeScript({
-    target:{tabId:owner.tabId, frameIds:[0]}, func:readWatCardView, args:[kind]
+    target:{tabId:owner.tabId, frameIds:[0]}, func:readWatCardView, args:kind==='history' && historyRange ? [kind,historyRange] : [kind]
   }), signal);
   const data = frames[0]?.result;
   if (!data || data.error) throw new Error(data?.error || 'WatCard did not return this view.');
@@ -98,7 +98,7 @@ async function readView(api, owner, kind, signal) {
 }
 
 // Only window/tab IDs go to storage.session; page results travel directly back to the panel.
-export async function syncWatCard(api, {parentWindowId, balanceOnly, signal, progress, remember}) {
+export async function syncWatCard(api, {parentWindowId, balanceOnly, historyRange, signal, progress, remember}) {
   const owned = [];
   async function hiddenWindow(url, parent) {
     signal.throwIfAborted();
@@ -138,7 +138,7 @@ export async function syncWatCard(api, {parentWindowId, balanceOnly, signal, pro
     for (const kind of balanceOnly ? ['balance'] : ['balance','history']) {
       progress(kind === 'balance' ? 'Reading your meal-plan balance…' : 'Reading your recent WatCard activity…');
       try {
-        const {warnings = [], ...data} = await readView(api, owner, kind, signal);
+        const {warnings = [], ...data} = await readView(api, owner, kind, signal, historyRange);
         if (kind === 'balance') {
           if (data.mealBalance == null) throw new Error(warnings[0] || 'WatCard did not show a meal-plan balance.');
           result.mealBalance = data.mealBalance;

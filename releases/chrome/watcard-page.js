@@ -1,6 +1,6 @@
 // Chrome serializes this function into an extension-owned, signed-in portal view.
 // Keep helpers inside the function and all reads inside the two named tables.
-export async function readWatCardView(kind) {
+export async function readWatCardView(kind, requestedRange) {
   const routes = {balance:'/c22566_oneweb/deposit', history:'/c22566_oneweb/transactionhistory/transactions'};
   const page = new URL(location.href);
   if (!Object.hasOwn(routes, kind) || page.origin !== 'https://secure.touchnet.net' || page.username || page.password ||
@@ -70,6 +70,59 @@ export async function readWatCardView(kind) {
     return button && !button.disabled && datesSet() && button;
   });
   if (!view) return {error:datesSet() ? 'WatCard’s View History control is unavailable.' : 'WatCard did not supply a default transaction date range.'};
+  const warnings = [];
+  function isoValue(field) {
+    const value=field.value.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const us=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+    return us ? us[3]+'-'+us[1].padStart(2,'0')+'-'+us[2].padStart(2,'0') : null;
+  }
+  function setHistoryDate(field, date) {
+    if (isoValue(field)===date) return;
+    const stamp=new Date(date+'T12:00:00Z');
+    if (!field.readOnly) {
+      const [year,month,day]=date.split('-');
+      field.value=field.value.includes('/') ? month+'/'+day+'/'+year : date;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      field.dispatchEvent(new Event('change',{bubbles:true}));
+      return;
+    }
+    // OneWeb's flatpickr controls are read-only. Select an enabled day through
+    // the calendar so both the displayed date and the portal's selected date change.
+    field.click();
+    const calendar=query('.flatpickr-calendar.open');
+    if (!calendar) return;
+    const label=stamp.toLocaleDateString('en-US',{timeZone:'UTC',year:'numeric',month:'long',day:'numeric'});
+    for (let i=0;i<48;i++) {
+      const day=[...calendar.querySelectorAll('.flatpickr-day')].find(el=>
+        el.getAttribute('aria-label')===label && !el.classList.contains('flatpickr-disabled'));
+      if (day) { day.click(); break; }
+      const month=calendar.querySelector('.flatpickr-monthDropdown-months');
+      const year=calendar.querySelector('.cur-year');
+      const anchor=calendar.querySelector('.flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)');
+      const anchorDate=new Date(anchor?.getAttribute('aria-label') || '');
+      const visibleMonth=month && year ? Number(year.value)*12+Number(month.value)
+        : anchorDate.getFullYear()*12+anchorDate.getMonth();
+      const difference=stamp.getUTCFullYear()*12+stamp.getUTCMonth()-visibleMonth;
+      if (!Number.isFinite(difference) || !difference) break;
+      const arrow=calendar.querySelector(difference<0 ? '.flatpickr-prev-month' : '.flatpickr-next-month');
+      if (!arrow || arrow.classList.contains('flatpickr-disabled')) break;
+      arrow.click();
+    }
+    if (calendar.classList.contains('open')) field.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  }
+  const from=byId('tran-search-from'), to=byId('tran-search-to');
+  if (requestedRange) {
+    const valid=date=>typeof date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0,10)===date;
+    if (!valid(requestedRange.start) || !valid(requestedRange.end) || requestedRange.start>requestedRange.end)
+      return {error:'Choose a valid history period.'};
+    setHistoryDate(from,requestedRange.start);
+    setHistoryDate(to,requestedRange.end);
+    if (isoValue(from)!==requestedRange.start || isoValue(to)!==requestedRange.end)
+      warnings.push('Waterloo limited the date range. Spending includes the dates the portal returned.');
+  }
+  const actualRange=isoValue(from) && isoValue(to) ? {start:isoValue(from),end:isoValue(to)} : null;
   view.click();
   const tableId = 'transaction-history-result-table';
   const getTable = () => {
@@ -90,7 +143,6 @@ export async function readWatCardView(kind) {
     readText(query('#' + tableId + '_paginate .current, #' + tableId + '_paginate .active'));
   const isDisabled = node => node.matches('.disabled, [aria-disabled="true"], :disabled') ||
     !!node.closest('li.disabled') || !!node.querySelector('[aria-disabled="true"], :disabled');
-  const warnings = [];
   const lines = [];
   let unreadableDebit = false;
   let unexpectedFormat = false;
@@ -173,5 +225,5 @@ export async function readWatCardView(kind) {
   if (unexpectedFormat) warnings.push('WatCard displayed a transaction row in an unfamiliar format. Only identifiable debits are shown.');
   if (unreadableDebit) warnings.push('A WatCard debit was missing a readable date or terminal. Only identifiable purchases are shown.');
   return {mealBalance:null, table:lines.length ? ['Date\tMerchant\tDebit amount', ...lines].join('\n') : '',
-    historyComplete:warnings.length === 0, warnings};
+    historyComplete:warnings.length === 0, warnings,...(actualRange ? {historyRange:actualRange} : {})};
 }

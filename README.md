@@ -54,7 +54,7 @@ On mobile, **Use my location** asks for a single foreground location reading. Da
 
 In desktop Chrome, open **My plan → WatCard account → Connect WatCard**. The first time, Chrome asks for access to the site that hosts WatCard. If Waterloo needs you to sign in, a small window opens beside the browser for your WatIAM login and Duo. Once signed in, stay on your original tab. Your available meal-plan balance and recent approved debits appear in the DailyServing sidebar. [Waterloo’s WatCard account guide](https://uwaterloo.ca/watcard/use-my-watcard)
 
-WatCard lists the terminal, time and amount of a charge. Its transaction history identifies the fund by number, so choose the meal purchases you recognize before adding them to **Spending**. You can update your planner with the displayed meal balance even if you skip every transaction. A past purchase is already reflected in that balance. [Account walkthrough and sample statement](INSTALL.md#test-with-your-waterloo-account)
+**Spending → Sync WatCard purchases** brings approved debits into the local journal. WatCard provides each purchase’s terminal, date, time and amount. Connect can also update your planner with the current meal balance. Since a debit may come from Flex or meal funds, importing history leaves the balance calculation to that separate balance update. [Account walkthrough and sample statement](INSTALL.md#test-with-your-waterloo-account)
 
 On a phone, open **Sign in to WatCard** in your browser, then return to DailyServing to enter your meal balance or paste statement rows. The guest planner and manual meal log work on every platform. **Waterloo LEARN (courses)** opens the separate course sign-in.
 
@@ -62,7 +62,9 @@ On a phone, open **Sign in to WatCard** in your browser, then return to DailySer
 
 Open **Spending → Log a meal** to record what you ate, the date, the receipt amount and an optional location. Choose how you paid. An earlier WatCard receipt can be marked as already included in your balance. Meals paid another way appear in spending history while your WatCard allowance stays available for campus food.
 
-The 7-day and 30-day views show daily spending, total logged, average per meal and the location where you spent the most. In **Meal log**, search all dates by meal, location or date. For example, `Dec 3 Mudies` brings up that day’s receipts from Mudie’s, even if the chart shows a different week. Tap a receipt to correct or delete it. History stays on the device. Profiles upgraded from the previous release retain the purchase total that version saved, labeled as earlier purchases.
+Choose **7 days**, **30 days** or **Entire term** to filter the chart, restaurant rankings and searchable purchase history together. Compare which restaurant you bought from most often with where you spent the most. Recognizable campus terminal names are grouped by outlet, including branches when Waterloo supplies a building code. Food Services terminals and logged meals count toward dining. Other purchases remain visible in total spending. Tap a purchase to correct the restaurant or its dining classification.
+
+The WatCard history screen lists the register and charge amount. You can add a dish from your receipt to see it in **Most-ordered dishes**. A term covers the four calendar months of your selected Waterloo term, including move-in meals, through today or term end. [Waterloo’s academic terms](https://ucalendar.uwaterloo.ca/2223/PDFS/uw.pdf#page=6) · [Campus dining locations](https://uwaterloo.ca/food-services/locations-and-hours)
 
 ## How it works
 

@@ -10,7 +10,7 @@ export async function disconnectWatCard() {
 }
 
 // Called directly from a sidebar button so Chrome can display the permission prompt.
-export async function connectWatCard({balanceOnly = false, onProgress, signal} = {}) {
+export async function connectWatCard({balanceOnly = false, historyRange, onProgress, signal} = {}) {
   signal?.throwIfAborted();
   if (!await chrome.permissions.request(access)) {
     throw new Error('WatCard access was declined. You can still enter a meal balance or paste purchases.');
@@ -41,6 +41,6 @@ export async function connectWatCard({balanceOnly = false, onProgress, signal} =
       void chrome.runtime.lastError;
       finish(reject, new Error('Chrome interrupted the WatCard connection. Connect again to retry.'));
     });
-    port.postMessage({type:'start', parentWindowId:parent.id, balanceOnly});
+    port.postMessage({type:'start', parentWindowId:parent.id, balanceOnly,...(historyRange ? {historyRange} : {})});
   });
 }

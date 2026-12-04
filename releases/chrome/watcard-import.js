@@ -1,5 +1,6 @@
 import { addMeal, rebaseMealBalance, withMealHistory } from './meal-history.js';
 import { parseMoney } from './planner.js';
+import { purchaseOutlet } from './purchase-analytics.js';
 
 const MAX_ROWS = 1000;
 const MAX_COLUMNS = 64;
@@ -149,7 +150,7 @@ function readPurchase(cells, mapping, options, headers, index) {
     }
   } else if (mapping.type >= 0 && !purchases.test(words(read('type')))) return exclude('Activity is missing or is not a recognized purchase.');
   // A confirmation cannot override a contradictory label or a nonzero credit column.
-  if (cells.some((cell, i) => i !== mapping.reference && excludedActivity.test(words(cell)))) return exclude('Contains a credit, Flex, or other non-purchase label.');
+  if (cells.some((cell, i) => i !== mapping.reference && !(options.cardHistory && i === mapping.merchant) && excludedActivity.test(words(cell)))) return exclude('Contains a credit, Flex, or other non-purchase label.');
   if (headers.some((h,i) => /^(?:credit|credits|credit amount)(?: cad)?$/.test(words(h)) && cells[i] && signedCents(cells[i]) !== 0)) return exclude('A separate credit is recorded on this row.');
   const ref = read('reference').trim();
   if (ref.length > 160) return exclude('Transaction reference is too long.');
@@ -168,7 +169,12 @@ function classify(row, imports, legacy) {
   if (imports.groups.get(row.match)?.some(old => !(row.hasReference && old.hasReference) && timesOverlap(row.time,old.time))) {
     return ['review','An imported purchase matches the date, merchant and amount. Time or reference is missing from one version.'];
   }
-  if (imports.manual.has(row.date+'|'+row.cents)) return ['review','A manual WatCard entry has the same date and amount. Check it in Spending.'];
+  const manual=imports.manual.get(row.date+'|'+row.cents) || [];
+  if (manual.length && (!imports.cardHistory || manual.some(entry=>{
+    const location=purchaseOutlet(entry.location);
+    const other=purchaseOutlet(row.merchant);
+    return !location.dining || !other.dining || words(location.name)===words(other.name);
+  }))) return ['review','A manual WatCard entry may match this purchase. Check it in Spending.'];
   if (legacy?.date === row.date && legacy.count > 0) return ['review','Earlier WatCard purchases are already logged for this day without item details.'];
   return ['ready',''];
 }
@@ -182,11 +188,16 @@ function groupMatches(rows) {
   return groups;
 }
 
-function importIndex(profile) {
+function importIndex(profile, cardHistory = false) {
   const ledger = profile.watcardImports ?? [];
   const keys = new Map(ledger.map(row => [row.key,row]));
-  const manual = new Set(profile.entries.filter(row => row.payment === 'watcard' && !keys.has(row.id)).map(row => row.date+'|'+row.cents));
-  return {keys, groups:groupMatches(ledger), manual};
+  const manual = new Map();
+  for (const row of profile.entries.filter(row=>row.payment==='watcard' && !keys.has(row.id))) {
+    const key=row.date+'|'+row.cents;
+    if (!manual.has(key)) manual.set(key,[]);
+    manual.get(key).push(row);
+  }
+  return {keys, groups:groupMatches(ledger), manual,cardHistory};
 }
 
 export function previewStatement(table, mapping, options, profile) {
@@ -201,7 +212,7 @@ export function previewStatement(table, mapping, options, profile) {
   if (/\b(?:credits?|refunds?|deposits?|balance|tax)\b/.test(words(headers[mapping.amount]))) throw new Error('Choose the purchase or debit amount column.');
   if (!options.today || purchaseDate(options.today, 'ISO') !== options.today || !['ISO','MDY','DMY'].includes(options.dateOrder) || !['positive','negative'].includes(options.debits)) throw new Error('Check the statement date format and debit sign.');
   const state = withMealHistory(profile);
-  const imports = importIndex(state);
+  const imports = importIndex(state,options.cardHistory);
   // Keep a clearly labelled fund or activity column in the eligibility check even
   // when the student left that mapping blank and confirmed a filtered statement.
   const labelled = suggestMapping(headers);
@@ -234,7 +245,7 @@ export function previewStatement(table, mapping, options, profile) {
   return {rows:parsed, today:options.today, balanceBefore:state.balance, plan:state.plan, term:state.term};
 }
 
-export function applyStatement(profile, preview, {selected, balanceCents = null}) {
+export function applyStatement(profile, preview, {selected, balanceCents = null, cardHistory = false}) {
   let state = withMealHistory(profile);
   if (state.plan !== preview.plan || state.term !== preview.term) throw new Error('Your plan changed. Review the statement again.');
   if (!Array.isArray(selected)) throw new Error('Select the purchases to import.');
@@ -245,15 +256,33 @@ export function applyStatement(profile, preview, {selected, balanceCents = null}
     if (state.balance !== preview.balanceBefore && state.balance !== balanceCents) throw new Error('Your balance changed. Review the statement again.');
     state = rebaseMealBalance(state,balanceCents);
   }
-  const imports = importIndex(state);
+  const imports = importIndex(state,cardHistory);
   const receipts = [];
   for (const index of indices) {
     const row = preview.rows[index];
     const [status] = classify(row,imports,state.legacyMeals);
     if (status === 'duplicate') continue;
     if (status !== 'ready') throw new Error('Your meal log changed. Review possible matches again.');
-    state = addMeal(state,{id:row.key,date:row.date,name:'WatCard purchase',location:row.merchant,cents:row.cents,deduct:false,payment:'watcard'},preview.today);
+    state = addMeal(state,{id:row.key,date:row.date,time:row.time,name:'WatCard purchase',location:row.merchant,terminal:row.merchant,cents:row.cents,deduct:false,payment:cardHistory ? 'card' : 'watcard'},preview.today);
     receipts.push({key:row.key,match:row.match,hasReference:row.hasReference,time:row.time});
   }
   return receipts.length ? {...state,watcardImports:[...(state.watcardImports ?? []),...receipts]} : state;
+}
+
+// A posted debit may use Flex or meal funds. It can be recorded without changing the planner balance.
+export function saveCardHistory(profile, page, today) {
+  const state = withMealHistory(profile);
+  const warnings = [...(page.warnings || [])];
+  let next = state;
+  if (page.table) {
+    const table = parseStatement(page.table);
+    const preview = previewStatement(table,suggestMapping(table.headers),
+      {today,dateOrder:'ISO',debits:'positive',mealPurchasesOnly:true,cardHistory:true},state);
+    const selected = preview.rows.filter(row=>row.status==='ready').map(row=>row.index);
+    next = applyStatement(state,preview,{selected,cardHistory:true});
+    const review = preview.rows.filter(row=>row.status==='review' || row.status==='excluded').length;
+    if (review) warnings.push(review+' '+(review===1?'row was':'rows were')+' left out because the details were incomplete or matched another receipt.');
+  }
+  return {...next,watcardSync:{date:today,range:page.historyRange || null,complete:page.historyComplete===true,
+    warnings,added:next.entries.length-state.entries.length}};
 }

@@ -3,6 +3,18 @@
   flex-wrap: wrap; gap: 10px; margin: 12px 0 18px;
 }
 .addMealButton { width: auto; min-height: 44px; padding-inline: 16px }
+.spendingSync { display:grid; justify-items:start; gap:4px; margin:0 0 14px }
+.spendingSync .secondary { width:auto; min-height:40px; margin:0; padding:6px 12px }
+.spendingSync small { color:var(--muted) }
+.diningInsights { margin:18px 0; padding:0 0 10px; border-bottom:1px solid var(--line) }
+.diningInsights h3 { margin:16px 0 4px; font-size:1rem }
+.diningInsights ol { list-style:none; padding:0; margin:0 }
+.diningInsights li { padding:7px 0 }
+.diningInsights li > div:first-child { display:flex; justify-content:space-between; align-items:baseline; gap:12px }
+.frequencyTrack { height:3px; margin-top:5px; background:var(--soft); border-radius:3px; overflow:hidden }
+.frequencyTrack i { display:block; height:100%; background:var(--accent) }
+.diningInsights li b { overflow-wrap:anywhere; font-weight:600 }
+.diningInsights li span { white-space:nowrap; color:var(--muted); font-variant-numeric:tabular-nums }
 .spendingPanel {
   padding: 14px 16px 0; overflow: hidden;
   background: linear-gradient(135deg, #383a35f5, #292a27fa);

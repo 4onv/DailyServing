@@ -11,6 +11,8 @@ import { withMealHistory, addMeal, editMeal, removeMeal, rebaseMealBalance, dayS
 import { spendingView, journalResults, mealForm, readMealForm, syncMealFormDate } from './spending-view.js';
 import { foodSearch, searchField } from './food-search.js';
 import { openCampusAccounts, openSetupWatCardBalance, setupWatCardAction } from './campus-account-view.js';
+import { spendingPeriod } from './purchase-analytics.js';
+import { saveCardHistory } from './watcard-import.js';
 
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -33,6 +35,7 @@ function read() {
 let state=read(),stage=state.done?'today':'school',selectedSchool=state.done?uw:null,selectedDate='',venueFilter='',activeItems=[],liveItems=new Map(),pending=new Map(),statusText=new Map();
 let selectedPlan=state.plan, toastTimer,schoolLimit=40,activeItem;
 let spendingRange=7, editingMeal=null, setupBaseline=null;
+let setupHistory=null;
 let menuQuery='', journalQuery='';
 const attempted=new Map();
 const term=()=>terms.find(t=>t.id===state.term)||defaultTerm();
@@ -74,7 +77,7 @@ async function submitChange(control, change, success, errorField) {
     else toast(err.message);
   } finally {control.disabled=false;}
 }
-function go(page){if(stage==='map' && page!=='map')clearMapLocation();if(page==='balance')setupBaseline={balance:state.balance,term:state.term,plan:state.plan};if($('sheet').open)$('sheet').close();stage=page;render();window.scrollTo(0,0);$('main').focus({preventScroll:true});}
+function go(page){if(stage==='balance' && page!=='balance')setupHistory=null;if(stage==='map' && page!=='map')clearMapLocation();if(page==='balance')setupBaseline={balance:state.balance,term:state.term,plan:state.plan};if($('sheet').open)$('sheet').close();stage=page;render();window.scrollTo(0,0);$('main').focus({preventScroll:true});}
 function theme() {
   const school = selectedSchool;
   document.body.dataset.stage = stage;
@@ -259,7 +262,14 @@ function profile() {
 function spending() {
   const currentDays=days(), spent=daySpending(state,today,'watcard').cents;
   const target=currentDays[0]===today ? Math.ceil((state.balance+spent)/currentDays.length) : null;
-  return spendingView(state,today,spendingRange,target,journalQuery);
+  return spendingView(state,today,spendingRange,target,journalQuery,location.protocol==='chrome-extension:');
+}
+function historyDates(termId,range) {
+  const selected=spendingPeriod(today,range,termId);
+  const full=spendingPeriod(today,'term',termId);
+  if (!full.days || (range!=='term' && full.end < selected.start)) return selected.days ? selected : spendingPeriod(today,30,termId);
+  const rolling=spendingPeriod(today,30,termId);
+  return {start:full.start<rolling.start ? full.start : rolling.start,end:range==='term' ? full.end : today};
 }
 function openMealEditor(entry) {
   editingMeal=entry || null;
@@ -461,7 +471,7 @@ document.addEventListener('click',e=>{
   if(node.hasAttribute('data-food')){const item=activeItems[Number(node.dataset.food)];if(item)detail(item);return;}
 
   if (node.dataset.range) {
-    spendingRange=Number(node.dataset.range)===30?30:7;render();
+    spendingRange=node.dataset.range==='term'?'term':Number(node.dataset.range)===30?30:7;render();
     document.querySelector('[data-range="'+spendingRange+'"]')?.focus();
     return;
   }
@@ -478,16 +488,19 @@ document.addEventListener('click',e=>{
   if(a)e.preventDefault();
   if(node.id==='headerAction'||a==='sources'){showSources();return;}
   switch(a){
+    case 'syncPurchases':
     case 'accounts':
       showSheet('WatCard account','<div id="campusAccounts" class="campusAccounts"></div>');
-      openCampusAccounts($('campusAccounts'),{read,persistProfile,onSaved(message,destination='spending'){go(destination);toast(message);}});
+      openCampusAccounts($('campusAccounts'),{read,persistProfile,historyRange:historyDates(state.term,a==='syncPurchases'?spendingRange:'term'),onSaved(message,destination='spending'){go(destination);toast(message);}});
       break;
     case 'watcardBalance':
-      showSheet('Use my WatCard balance','<div id="setupWatCard" class="campusAccounts"></div>');
-      openSetupWatCardBalance($('setupWatCard'),cents => {
+      showSheet('Use my WatCard','<div id="setupWatCard" class="campusAccounts"></div>');
+      openSetupWatCardBalance($('setupWatCard'),historyDates($('term').value,'term'),(cents,page) => {
+        setupHistory=page;
         $('sheet').close();
-        $('balance').value = (cents / 100).toFixed(2);
+        if (cents!==null) $('balance').value = (cents / 100).toFixed(2);
         $('balance').focus();
+        toast(cents===null?'Enter your balance. Your purchases will be saved with your plan.':'Your purchases will be saved with your plan.');
       });
       break;
     case 'broadenMenu':
@@ -549,7 +562,7 @@ function updateSearchResults(field) {
     $('clearMenuQuery').hidden=!menuQuery;
   } else if (field.id==='journalQuery') {
     journalQuery=field.value;
-    const results=journalResults(state,today,journalQuery);
+    const results=journalResults(state,today,journalQuery,spendingPeriod(today,spendingRange,state.term));
     $('journalResults').innerHTML=results.html;
     $('journalCount').textContent=results.status;
     $('clearJournalQuery').hidden=!journalQuery;
@@ -558,9 +571,14 @@ function updateSearchResults(field) {
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){schoolLimit=40;updateSchools();}
   else if (e.target.type==='search') updateSearchResults(e.target);
+  else if (e.target.id==='mealName' && e.target.value.trim() && !e.target.form.dataset.diningTouched) {
+    const dining=e.target.form.elements.namedItem('dining');
+    if (dining) dining.checked=true;
+  }
 });
 document.addEventListener('change',e=>{
   const el=e.target;
+  if (el.name==='dining' && el.form?.id==='mealEntry') el.form.dataset.diningTouched='yes';
   if(el.id==='planFamily'){
     const choices=waterloo.plans.filter(p=>p.family===el.value);
     const tier=plan().tier;
@@ -607,8 +625,9 @@ document.addEventListener('submit',e=>{
   submitChange(form.querySelector('[type=submit]'),p=>{
     if(setupBaseline && Object.keys(setupBaseline).some(k=>setupBaseline[k]!==p[k])) throw new Error('Your balance or plan changed in another window. Go back and reopen the balance step.');
     const changed=p.balance!==value || p.plan!==newPlan || p.term!==newTerm;
-    return {...(changed?rebaseMealBalance(p,value):p),done:true,plan:newPlan,term:newTerm};
-  },()=>{selectedDate='';go('today');syncSchedule();},$('formError'));
+    const next={...(changed?rebaseMealBalance(p,value):p),done:true,plan:newPlan,term:newTerm};
+    return setupHistory ? saveCardHistory(next,setupHistory,campusDate()) : next;
+  },()=>{selectedDate='';go(setupHistory?'spending':'today');syncSchedule();},$('formError'));
 });
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').close();});
 async function syncSchedule(){

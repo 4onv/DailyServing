@@ -16,11 +16,11 @@ const row = texts => ({cells:texts.map(textContent => ({textContent})), querySel
 const table = (headers,rows) => ({tHead:{rows:[row(headers)]},tBodies:[{rows:rows.map(row)}]});
 
 // Chrome injects the function without its module scope. Use only synthetic node data.
-async function run(kind, url, document) {
-  const context = {document, location:new URL(url), setTimeout:fn=>setTimeout(fn,75), clearTimeout,
-    setInterval:fn=>setInterval(fn,2), clearInterval, kind, Event, URL,
+async function run(kind, url, document, range) {
+  const context = {document, range, location:new URL(url), setTimeout:fn=>setTimeout(fn,75), clearTimeout,
+    setInterval:fn=>setInterval(fn,2), clearInterval, kind, Event, KeyboardEvent:Event, URL,
     MutationObserver:class {observe() {} disconnect() {}}};
-  const result = await vm.runInNewContext('(' + readWatCardView + ')(kind)', context);
+  const result = await vm.runInNewContext('(' + readWatCardView + ')(kind,range)', context);
   return JSON.parse(JSON.stringify(result));
 }
 
@@ -65,6 +65,31 @@ test('only the exact Waterloo Funds and Transaction History views can be read', 
   for (const [kind, url] of [['history',depositUrl],['balance',portal+'Account/Personal'],
     ['balance','https://adfs.uwaterloo.ca/adfs/ls/'],['history',historyUrl+'/another'],['unknown',historyUrl]]) {
     assert.ok((await run(kind,url,{})).error);
+  }
+});
+
+test('selects the term start in the read-only portal calendar and reports a clamped range', async () => {
+  const range={start:'2026-09-01',end:'2026-12-04'};
+  for (const allowSeptember of [true,false]) {
+    const doc=historyPage([[first]]);
+    const getId=doc.getElementById.bind(doc), lookup=doc.querySelector.bind(doc);
+    let open=false,month=11;
+    const start={readOnly:true,value:'11/04/2026',click:()=>{open=true;},dispatchEvent:()=>{open=false;}};
+    const end={value:'12/04/2026'};
+    const cal={classList:{contains:()=>open},querySelectorAll:()=>month===8 && allowSeptember ?
+      [{getAttribute:()=>'September 1, 2026',classList:{contains:()=>false},click:()=>{start.value='09/01/2026';open=false;}}] : [],
+      querySelector:sel=>{
+        if (sel.includes('Dropdown')) return {value:String(month)};
+        if (sel.includes('cur-year')) return {value:'2026'};
+        if (sel.includes('prev-month')) return {classList:{contains:()=>false},click:()=>month--};
+        return null;
+      }};
+    doc.getElementById=id=>id==='tran-search-from'?start:id==='tran-search-to'?end:getId(id);
+    doc.querySelector=sel=>sel==='.flatpickr-calendar.open' && open ? cal : lookup(sel);
+    const data=await run('history',historyUrl,doc,range);
+    assert.equal(data.historyComplete,allowSeptember);
+    assert.equal(data.historyRange.start,allowSeptember?range.start:'2026-11-04');
+    assert.equal(data.historyRange.end,range.end);
   }
 });
 

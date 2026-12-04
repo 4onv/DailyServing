@@ -27,7 +27,7 @@ OpenAI ImageGen produced the sample lunch scene in `www/assets/lunch.webp` and t
 | Small Fattoush Salad with 1 Falafel | `fattoush-falafel.webp` |
 | Dill Slaw Fries | `dill-slaw-fries.webp` |
 
-The Devpost cover uses the Meal Ticket mark and the grilled cheese illustration as references for an ImageGen cafeteria tray scene. The amounts on the ticket come from the recorded demo purchase. [Project thumbnail](releases/DailyServing-thumbnail.png)
+The Devpost cover pairs a screenshot of the Android dashboard with a capture of the installed Chrome extension open beside Waterloo Food Services. The phone shows the demo’s $12 daily allowance. The side panel shows the $7.99 menu price and $4 estimated WatCard debit for the Tomato Grilled Cheese at Mudie’s. [Project thumbnail](releases/DailyServing-thumbnail.png)
 
 ## Type and app mark
 

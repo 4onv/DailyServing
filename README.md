@@ -6,7 +6,7 @@ At Waterloo, a **meal plan** lets students pay ahead for campus food. When they 
 
 A Waterloo residence student has $240 left on their WatCard and twenty days until the end of exams. They’re standing in Village 1. Can they afford lunch at Mudie’s today and still have enough for dinner next week?
 
-DailyServing turns the remaining balance into a daily allowance and helps the student find a campus meal that fits. After lunch, they can log the receipt on their phone or sync their WatCard purchases in the Chrome side panel. **Spending** answers two different questions about the past week, month or term. Where did I eat most often? Where did I spend the most?
+DailyServing turns the remaining balance into a daily allowance and helps the student find a campus meal that fits. After lunch, they can log the receipt or sync their WatCard purchases from the mobile app or Chrome side panel. **Spending** answers two different questions about the past week, month or term. Where did I eat most often? Where did I spend the most?
 
 ![Waterloo Advantage plan selection, daily allowance, a meal receipt and the spending journal](releases/DailyServing-preview.webp)
 
@@ -72,7 +72,7 @@ The WatCard history screen lists the register and charge amount. You can add a d
 
 - The planner splits the remaining balance in integer cents across the student’s dining days. The student can skip weekends and university holidays, set their usual number of campus purchases, and filter for vegan, vegetarian, or milder dishes. Under **My plan → Food preferences**, **Vegan picks** shows only dishes Waterloo labels vegan, including when both dietary filters are on. [Budget calculations](www/planner.js)
 - The campus menu opens on today’s date in Waterloo, even after you preview a different budget day. **Open now** checks scheduled service in Eastern time, including exam closures, reduced hours and published breaks. Future dates show a preview. Meal suggestions combine venue hours, menu listings and estimated debit. Public Waterloo pages supply the schedules, dated specials and end-of-term dates. A bundled snapshot supports offline use. Stock and the final price at the counter can change. [Dining hours](https://uwaterloo.ca/food-services/locations-and-hours) · [Daily menus](https://uwaterloo.ca/food-services/daily-menu)
-- HTML, CSS and JavaScript power the [shared interface](www/). A Java Android WebView, a Swift iOS WKWebView, and a Chrome Manifest V3 side panel run the same code. The Chrome extension can sync purchases from the student’s signed-in WatCard account. Every platform supports manual entry.
+- HTML, CSS and JavaScript power the [shared interface](www/). A Java Android WebView, a Swift iOS WKWebView, and a Chrome Manifest V3 side panel run the same planner. All three use the same WatCard reader and duplicate checks. Every platform supports manual entry.
 - The interface uses photos of Waterloo’s campus, residences and ceremonial seal. The six Value Picks have AI-generated dish illustrations. Photographer credits, licenses and original images are linked in the app and the [asset credits](ASSETS.md).
 
 ## What we built and what comes next

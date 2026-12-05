@@ -34,7 +34,7 @@ $aligned = Join-Path $temp 'aligned.apk'
 $signed = Join-Path $temp 'DailyServing-debug.apk'
 $jar = Join-Path $temp 'main.jar'
 $manifest = Join-Path $root 'android/AndroidManifest.xml'
-$src = Join-Path $root 'android/src/ca/dailyserving/app/MainActivity.java'
+$src = (Get-ChildItem (Join-Path $root 'android/src/ca/dailyserving/app/*.java')).FullName
 $keyDir = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.android'
 $null = New-Item -ItemType Directory -Force -Path $keyDir
 $keystore = Join-Path $keyDir 'dailyserving-debug.keystore'
@@ -50,9 +50,12 @@ CheckResult 'jar'
 CheckResult 'd8'
 & (Join-Path $BuildTools 'aapt.exe') package -f -M $manifest -S (Join-Path $root 'android/res') -A (Join-Path $root 'www') -I $AndroidJar -F $unsigned
 CheckResult 'aapt'
+$readerAssets = Join-Path $dex 'assets'
+$null = New-Item -ItemType Directory -Path $readerAssets
+Copy-Item -LiteralPath (Join-Path $root 'extension/watcard-page.js') -Destination $readerAssets
 Push-Location -LiteralPath $dex
 try {
-    & (Join-Path $BuildTools 'aapt.exe') add $unsigned 'classes.dex'
+    & (Join-Path $BuildTools 'aapt.exe') add $unsigned 'classes.dex' 'assets/watcard-page.js'
     CheckResult 'aapt add'
 } finally { Pop-Location }
 & (Join-Path $BuildTools 'zipalign.exe') -f 4 $unsigned $aligned

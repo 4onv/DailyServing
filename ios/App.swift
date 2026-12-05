@@ -27,6 +27,7 @@ struct PlannerView: UIViewRepresentable {
     }
     func updateUIView(_ web: WKWebView, context: Context) {}
     static func dismantleUIView(_ web: WKWebView, coordinator: Browser) {
+        coordinator.watCard.close()
         coordinator.campusLocation.cancel()
         web.configuration.userContentController.removeScriptMessageHandler(forName: "campusLocation", contentWorld: .page)
     }
@@ -121,6 +122,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchemeHa
         super.init()
     }
     private var pending = [ObjectIdentifier: URLSessionDataTask]()
+    @MainActor lazy var watCard = WatCardWindow()
     private lazy var session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil
@@ -132,6 +134,13 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchemeHa
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if url.scheme == "dailyserving" && url.host == "dailyserving.local" && url.path == "/connect-watcard" {
+            decisionHandler(.cancel)
+            if action.sourceFrame.isMainFrame && action.targetFrame?.isMainFrame == true && webView.url?.absoluteString == "dailyserving://dailyserving.local/index.html" {
+                watCard.command(url, from: webView)
+            }
+            return
+        }
         if url.scheme == "dailyserving" && url.host == "dailyserving.local" {
             decisionHandler(.allow)
         } else {

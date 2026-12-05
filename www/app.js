@@ -10,7 +10,7 @@ import { credits } from './credits.js';
 import { withMealHistory, addMeal, editMeal, removeMeal, rebaseMealBalance, daySpending } from './meal-history.js';
 import { spendingView, journalResults, mealForm, readMealForm, syncMealFormDate } from './spending-view.js';
 import { foodSearch, searchField } from './food-search.js';
-import { openCampusAccounts, openSetupWatCardBalance, setupWatCardAction } from './campus-account-view.js';
+import { canSyncWatCard, openCampusAccounts, openSetupWatCardBalance, setupWatCardAction } from './campus-account-view.js';
 import { spendingPeriod } from './purchase-analytics.js';
 import { saveCardHistory } from './watcard-import.js';
 
@@ -262,7 +262,7 @@ function profile() {
 function spending() {
   const currentDays=days(), spent=daySpending(state,today,'watcard').cents;
   const target=currentDays[0]===today ? Math.ceil((state.balance+spent)/currentDays.length) : null;
-  return spendingView(state,today,spendingRange,target,journalQuery,location.protocol==='chrome-extension:');
+  return spendingView(state,today,spendingRange,target,journalQuery,canSyncWatCard);
 }
 function historyDates(termId,range) {
   const selected=spendingPeriod(today,range,termId);

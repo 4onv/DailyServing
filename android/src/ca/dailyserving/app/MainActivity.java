@@ -31,6 +31,7 @@ public final class MainActivity extends Activity {
     private static final String HOST = "dailyserving.local";
     private static final int CAMPUS_LOCATION = 47;
     private WebView web;
+    private WatCardWindow watCard;
     private GeolocationPermissions.Callback locationPrompt;
     private String locationOrigin;
 
@@ -48,6 +49,7 @@ public final class MainActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
         web = new WebView(this);
+        watCard = new WatCardWindow(this, web);
         web.setBackgroundColor(0xfffdf7f8);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -78,6 +80,13 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                if (isLocal(uri) && "/connect-watcard".equals(uri.getPath())) {
+                    if (request.isForMainFrame() && showingPlanner()) {
+                        watCard.setRange(uri);
+                        watCard.command(uri);
+                    }
+                    return true;
+                }
                 if (isLocal(uri)) return false;
                 if (request.isForMainFrame() && "https".equals(uri.getScheme())) {
                     openExternalPage(uri);
@@ -141,6 +150,11 @@ public final class MainActivity extends Activity {
             locationPrompt = null;
             locationOrigin = null;
         }
+    }
+
+    @Override protected void onDestroy() {
+        watCard.close();
+        super.onDestroy();
     }
 
     @Override protected void onPause() {

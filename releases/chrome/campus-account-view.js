@@ -10,12 +10,14 @@ const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&am
 const btn = (id, label, primary = false) => `<button type="button" id="${id}" class="${primary ? 'primary' : 'secondary'}">${label}</button>`;
 const link = (url, label, primary = false) => `<a class="accountExternal${primary ? ' primary accountSignIn' : ''}" href="${url}" ${nativeShell ? '' : 'target="_blank"'} rel="noopener noreferrer">${label}<span aria-hidden="true">↗</span></a>`;
 
+export const canSyncWatCard = extension || nativeShell;
+
 export function setupWatCardAction() {
-  return extension ? '<button type="button" class="textBtn" data-act="watcardBalance">Use my WatCard balance and history</button>' : link(watcardUrl,'Sign in to WatCard');
+  return canSyncWatCard ? '<button type="button" class="textBtn" data-act="watcardBalance">Use my WatCard balance and history</button>' : link(watcardUrl,'Sign in to WatCard');
 }
 
 function connectionControls(setup = false) {
-  return `<p id="connectHint">Connect to save your WatCard purchases in Spending on this device. Waterloo may open a small sign-in window.</p>
+  return `<p id="connectHint">Connect to save your WatCard purchases in Spending on this device. ${nativeShell ? 'Complete Waterloo sign-in in the window that opens. It closes after the import.' : 'Waterloo may open a small sign-in window.'}</p>
     ${setup ? '' : '<label class="accountOption"><input type="checkbox" id="syncBalance" checked><span>Also update my meal-plan balance</span></label>'}
     <div class="accountActions"><button type="button" class="primary" id="connectWatcard" aria-describedby="connectHint" disabled>Connect WatCard</button>
       <button type="button" class="secondary" id="cancelWatcard" hidden>Cancel</button></div>
@@ -29,7 +31,7 @@ function bindConnection(root, {historyRange, onStart, onResult}) {
   let controller;
   const stop = () => controller?.abort();
   cancel.onclick = stop;
-  import('./watcard-connection.js').then(connection => {
+  (extension ? import('./watcard-connection.js') : import('./mobile-watcard.js')).then(connection => {
     if (!active()) return;
     connect.disabled = false;
     async function updateAccess() {
@@ -85,7 +87,7 @@ function bindConnection(root, {historyRange, onStart, onResult}) {
 }
 
 export function openSetupWatCardBalance(root, historyRange, onBalance) {
-  root.innerHTML = connectionControls(true);
+  root.innerHTML = connectionControls(true) + (nativeShell ? link(watcardUrl,'Open in browser') : '');
   const stop = bindConnection(root,{historyRange,onResult(page) {
     const cents = parseMoney(page.mealBalance ?? '');
     if (cents === null && !page.table) throw new Error(page.warnings?.join(' ') || 'WatCard did not return a balance or purchases.');
@@ -183,11 +185,11 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved,historyR
   function home() {
     table = null;
     screen('home','WatCard account',`<section class="accountSection">
-      ${extension ? connectionControls() + '<button type="button" class="textBtn" id="forgetWatcard" hidden>Remove WatCard access</button>' : `<p>Sign in to Waterloo’s WatCard portal to see your meal funds and transaction history.</p>
+      ${canSyncWatCard ? connectionControls() + (extension ? '<button type="button" class="textBtn" id="forgetWatcard" hidden>Remove WatCard access</button>' : link(watcardUrl,'Open in browser')) : `<p>Sign in to Waterloo’s WatCard portal to see your meal funds and transaction history.</p>
       ${link(watcardUrl,'Sign in to WatCard',true)}
       <p class="fine">Return here to enter your balance or paste purchases from your statement.</p>`}
       </section>
-      <section class="accountSection">${extension ? '<h3>Enter by hand</h3>' : ''}
+      <section class="accountSection">${canSyncWatCard ? '<h3>Enter by hand</h3>' : ''}
       <div class="accountActions">${btn('enterWatcardBalance','Enter meal balance')}${btn('pasteRows','Paste statement rows')}</div></section>
       <details class="accountSection"><summary>Waterloo LEARN (courses)</summary>
       <p class="fine">Use Waterloo’s separate course sign-in to access your classes.</p>
@@ -198,12 +200,13 @@ export function openCampusAccounts(root, {read, persistProfile, onSaved,historyR
       balanceAtRead = baseline(read());
       balanceOnly();
     };
-    if (!extension) return;
+    if (!canSyncWatCard) return;
     stopConnection = bindConnection(root,{
       historyRange,
       onStart() { balanceAtRead = baseline(read()); },
       onResult: connectedResult
     });
+    if (!extension) return;
     const learnPanel = find('learnActions');
     import('./learn-session.js').then(module => {
       if (learnPanel.isConnected && active()) stopLearn = showLearn(root, module);

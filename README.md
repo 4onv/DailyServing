@@ -58,7 +58,7 @@ In desktop Chrome, open **My plan → WatCard account → Connect WatCard**. The
 
 **Spending → Sync WatCard purchases** brings approved debits into the local journal. WatCard provides each purchase’s terminal, date, time and amount. Connect can also update your planner with the current meal balance. Since a debit may come from Flex or meal funds, importing history leaves the balance calculation to that separate balance update. [Account walkthrough and sample statement](INSTALL.md#test-with-your-waterloo-account)
 
-On a phone, open **Sign in to WatCard** in your browser, then return to DailyServing to enter your meal balance or paste statement rows. The guest planner and manual meal log work on every platform. **Waterloo LEARN (courses)** opens the separate course sign-in.
+On a phone, open **Spending → Sync WatCard purchases → Connect WatCard**. Complete Waterloo sign-in in the window that opens. DailyServing returns to Spending after reading the available meal funds and approved purchases. **Open in browser** and **Paste statement rows** are available if your sign-in method needs an external browser. The guest planner and manual meal log work on every platform. **Waterloo LEARN (courses)** opens the separate course sign-in.
 
 ## Spending
 

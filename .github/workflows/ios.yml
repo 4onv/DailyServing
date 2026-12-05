@@ -1,0 +1,22 @@
+name: Build iPhone simulator app
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - 'extension/watcard-page.js'
+      - 'www/**'
+      - '.github/workflows/ios.yml'
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check the WatCard reader
+        run: |
+          xcodebuild -project ios/DailyServing.xcodeproj -scheme DailyServing -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/DailyServing.app"
+          cmp extension/watcard-page.js "$app/watcard-page.js"
+          cmp www/mobile-watcard.js "$app/www/mobile-watcard.js"

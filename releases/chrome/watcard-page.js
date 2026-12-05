@@ -79,6 +79,15 @@ export async function readWatCardView(kind, requestedRange) {
   }
   function setHistoryDate(field, date) {
     if (isoValue(field)===date) return;
+    // On phones Flatpickr places a native date picker after its original input.
+    const picker = field.nextElementSibling;
+    if (picker?.matches('input.flatpickr-mobile[type="date"]')) {
+      if (picker.disabled) return;
+      picker.value = picker.min && date < picker.min ? picker.min :
+        picker.max && date > picker.max ? picker.max : date;
+      picker.dispatchEvent(new Event('change', {bubbles:true}));
+      return;
+    }
     const stamp=new Date(date+'T12:00:00Z');
     if (!field.readOnly) {
       const [year,month,day]=date.split('-');

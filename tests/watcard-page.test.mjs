@@ -93,6 +93,23 @@ test('selects the term start in the read-only portal calendar and reports a clam
   }
 });
 
+test('uses the mobile date picker and reports the dates Waterloo accepts', async () => {
+  const range={start:'2026-09-01',end:'2026-12-04'};
+  for (const min of ['2026-09-01','2026-10-01']) {
+    const doc=historyPage([[first]]), get=doc.getElementById.bind(doc);
+    const from={value:'11/04/2026',readOnly:true};
+    const picker={min,matches:()=>true,dispatchEvent(event) {
+      assert.equal(event.type,'change');
+      from.value=this.value;
+    }};
+    from.nextElementSibling=picker;
+    doc.getElementById=id=>id==='tran-search-from'?from:id==='tran-search-to'?{value:'12/04/2026'}:get(id);
+    const result=await run('history',historyUrl,doc,range);
+    assert.equal(result.historyRange.start,min);
+    assert.equal(result.historyComplete,min===range.start);
+  }
+});
+
 test('reads only the meal Amount in Available Balance, independent of column order, Credit and Flex', async () => {
   const data = [
     ['Example Meal Plan','Value','$0.00','$100.00'], ['Flex','Value','$124.07','$18.00'],

@@ -271,10 +271,11 @@ function historyDates(termId,range) {
   const rolling=spendingPeriod(today,30,termId);
   return {start:full.start<rolling.start ? full.start : rolling.start,end:range==='term' ? full.end : today};
 }
-function openMealEditor(entry) {
+function openMealEditor(entry, previousMeal) {
   editingMeal=entry || null;
-  showSheet(entry?'Edit meal':'Log a meal',mealForm(today,entry));
-  $('mealName')?.focus({preventScroll:true});
+  showSheet(entry?'Edit meal':previousMeal?'Log this meal again':'Log a meal',mealForm(today,entry,previousMeal));
+  if (previousMeal) syncMealFormDate($('mealEntry'),today);
+  $(previousMeal?'mealCost':'mealName')?.focus({preventScroll:true});
 }
 function getMapModel() {
   const places=[];
@@ -506,6 +507,9 @@ document.addEventListener('click',e=>{
     case 'broadenMenu':
       menuQuery='';venueFilter='';openOnly=false;render();$('menuQuery').focus({preventScroll:true});break;
     case 'addMeal':openMealEditor();break;
+    case 'repeatMeal':
+      if (editingMeal) openMealEditor(null,editingMeal);
+      break;
     case 'removeMeal':{
       const entry=editingMeal;
       if (!entry || entry.id!==node.dataset.id) break;

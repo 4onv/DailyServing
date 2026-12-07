@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { purchaseOutlet, spendingPeriod, diningRankings } from '../www/purchase-analytics.js';
 import { saveCardHistory } from '../www/watcard-import.js';
 import { spendingSummary, editMeal, removeMeal } from '../www/meal-history.js';
-import { spendingView, journalResults } from '../www/spending-view.js';
+import { spendingView, journalResults, mealForm } from '../www/spending-view.js';
 
 const today='2026-12-04';
 const initial={term:'fall-2026',plan:'C',balance:10000,entries:[],legacyMeals:null};
@@ -11,6 +11,26 @@ const result={historyComplete:true,historyRange:{start:'2026-09-01',end:today},w
   table:['Date\tMerchant\tDebit amount','2026-12-04 13:00:01\t101 : POS-FS-V1 Mudies-1\t4.00',
     '2026-12-04 14:24:00\t102 : POS-FS-V1 Mudies-2\t5.00','2026-11-30 16:40:00\t201 : POS-FS-SLC Subway-1\t21.00',
     '2026-12-01 13:00:00\tLibrary print desk\t2.00','2026-09-03 07:12:00\tSubway\t3.00'].join('\n')};
+
+test('period payment totals include older meal funds and keep unspecified debits separate',()=>{
+  const profile={...initial,legacyMeals:{date:today,cents:300,count:1},entries:[
+    {id:'a',date:today,name:'Tea',cents:200,payment:'other'},
+    {id:'b',date:today,name:'Lunch',cents:400,payment:'card'},
+    {id:'c',date:'2026-11-15',name:'Lunch',cents:500,payment:'other'}]};
+  const week=spendingView(profile,today,7);
+  for (const [label,sum] of [['Meal funds','3.00'],['WatCard · fund unspecified','4.00'],['Out of pocket','2.00']])
+    assert.ok(week.includes('<dt>'+label+'</dt><dd>$'+sum+'</dd>'));
+  assert.ok(spendingView(profile,today,30).includes('<dt>Out of pocket</dt><dd>$7.00</dd>'));
+});
+
+test('repeating a named imported meal creates a fresh draft and requires a payment choice',()=>{
+  const old={id:'watcard-import:sample',date:'2026-12-01',name:'Soup',location:'Mudies',payment:'card',cents:425};
+  const draft=mealForm(today,null,old);
+  assert.ok(draft.includes('data-id=""') && draft.includes('value="Soup"') && draft.includes('value="4.25"'));
+  assert.ok(draft.includes('value="'+today+'"') && draft.includes('Choose how you paid'));
+  assert.ok(!draft.includes(old.id) && !draft.includes('Delete meal') && !draft.includes('Save changes'));
+  assert.ok(!mealForm(today,{...old,name:'WatCard purchase'}).includes('Log this meal again'));
+});
 
 test('term includes move-in, excludes the next term and has no future purchases',()=>{
   assert.deepEqual(spendingPeriod(today,'term','fall-2026'),{start:'2026-09-01',end:today,days:95,label:'Fall 2026'});

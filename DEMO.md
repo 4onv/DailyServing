@@ -14,6 +14,8 @@ DailyServing turns your Waterloo meal plan balance into a daily budget and finds
 
 ## Walkthrough
 
+**Try the newer Spending tools after the video.** In a fresh Waterloo demo, log a $4 grilled cheese at Mudie’s paid with meal funds. Open that receipt, tap **Log this meal again**, change the payment to **Other / out of pocket**, and save. Under **7 days → How I paid**, you’ll see $4 in each category and $8 spent overall. Only the first $4 comes out of the starting meal balance.
+
 | Time | What to look for |
 | --- | --- |
 | 0:00 | The student has $240 in meal funds and 20 days left in the term. |

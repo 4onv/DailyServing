@@ -6,6 +6,11 @@
 .spendingSync { display:grid; justify-items:start; gap:4px; margin:0 0 14px }
 .spendingSync .secondary { width:auto; min-height:40px; margin:0; padding:6px 12px }
 .spendingSync small { color:var(--muted) }
+.paymentBreakdown { border-top:1px solid var(--line); margin:8px 0; }
+.paymentBreakdown summary { padding:12px 0; cursor:pointer; }
+.paymentBreakdown dl { margin:0 0 12px; }
+.paymentBreakdown dl div { display:flex; justify-content:space-between; gap:12px; padding:4px 0; }
+.paymentBreakdown dd { margin:0; font-variant-numeric:tabular-nums; }
 .diningInsights { margin:18px 0; padding:0 0 10px; border-bottom:1px solid var(--line) }
 .diningInsights h3 { margin:16px 0 4px; font-size:1rem }
 .diningInsights ol { list-style:none; padding:0; margin:0 }

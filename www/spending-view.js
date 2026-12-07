@@ -45,6 +45,14 @@ function todayComparison(spent, target) {
   return `<p class="spendingPace"><span>Logged meal funds today <b>${money(spent)}</b> of ${money(target)}</span><strong>${status}</strong></p>`;
 }
 
+function paymentBreakdown(summary) {
+  const totals = {watcard:summary.legacy?.cents ?? 0, card:0, other:0};
+  for (const entry of summary.entries) totals[entry.payment || 'watcard'] += entry.cents;
+  const labels = {watcard:'Meal funds', card:'WatCard · fund unspecified', other:'Out of pocket'};
+  return `<details class="paymentBreakdown"><summary>How I paid</summary><dl>${Object.entries(labels).map(([type,label]) =>
+    `<div><dt>${label}</dt><dd>${money(totals[type])}</dd></div>`).join('')}</dl></details>`;
+}
+
 function mealLine(entry) {
   const outlet = purchaseOutlet(entry.location).name;
   const dish = hasDish(entry);
@@ -116,7 +124,7 @@ export function spendingView(profile, today, range = 7, todayTarget = null, quer
     <section class="spendingPanel" aria-label="Spending summary">
       <div class="spendingControls"><div class="spendingRange" role="group" aria-label="Spending period">${filter}</div><span>${period}</span></div>
       <div class="spendingTotal"><span>Total spending</span><strong>${money(summary.cents)}</strong><p>${summary.count} ${summary.count === 1 ? 'purchase' : 'purchases'}${summary.count ? ` · ${money(summary.average)} on average` : ''}</p></div>
-      ${summary.count ? dailyChart(summary) : ''}
+      ${summary.count ? dailyChart(summary) + paymentBreakdown(summary) : ''}
       ${todayComparison(daySpending(profile, today, 'watcard').cents, todayTarget)}
     </section>
     ${summary.count ? diningInsights(stats) : ''}
@@ -139,24 +147,27 @@ function diningInsights(stats) {
   </section>`;
 }
 
-export function mealForm(today, entry) {
+export function mealForm(today, entry, previousMeal) {
+  const source = entry || previousMeal;
   const date = entry?.date || today;
-  const amount = entry ? (entry.cents / 100).toFixed(2) : '';
+  const amount = source ? (source.cents / 100).toFixed(2) : '';
   const deduct = entry ? entry.deduct : date === today;
-  const other = entry?.payment === 'other';
+  const other = source?.payment === 'other';
   const unspecified = entry?.payment === 'card';
   const imported = entry?.id?.startsWith('watcard-import:');
   return `<form id="mealEntry" class="mealEntryForm" data-id="${escape(entry?.id)}">
     ${imported ? `<p class="fine">WatCard terminal · ${escape(entry.terminal || entry.location)}${entry.time ? ' · '+escape(entry.time) : ''}</p>` : ''}
-    <div><label for="mealName">What did you eat?${imported?' (optional)':''}</label><input id="mealName" name="name" class="input" type="text" maxlength="160" ${imported?'':'required'} placeholder="e.g. Tomato grilled cheese" value="${escape(entry && hasDish(entry) ? entry.name : '')}"></div>
+    ${previousMeal ? '<p class="fine">New receipt for today. Check the amount and how you paid before saving.</p>' : ''}
+    <div><label for="mealName">What did you eat?${imported?' (optional)':''}</label><input id="mealName" name="name" class="input" type="text" maxlength="160" ${imported?'':'required'} placeholder="e.g. Tomato grilled cheese" value="${escape(source && hasDish(source) ? source.name : '')}"></div>
     <div class="mealFormPair"><div><label for="mealDate">Date eaten</label><input id="mealDate" name="date" class="input" type="date" required max="${today}" value="${escape(date)}"></div>
     <div><label for="mealCost">Amount paid (CAD)</label><input id="mealCost" name="amount" class="input" type="text" inputmode="decimal" placeholder="0.00" required value="${amount}"></div></div>
-    <div><label for="mealPayment">Paid with</label><select id="mealPayment" name="payment">${imported ? '<option value="card"'+(unspecified?' selected':'')+'>WatCard · fund unspecified</option>':''}<option value="watcard"${other || unspecified ? '' : ' selected'}>WatCard meal funds</option><option value="other"${other ? ' selected' : ''}>Other / out of pocket</option></select></div>
-    <div><label for="mealLocation">Location <small>(optional)</small></label><input class="input" id="mealLocation" name="location" type="text" maxlength="160" placeholder="Dining hall or café" value="${escape(imported ? purchaseOutlet(entry.location).name : entry?.location)}"></div>
+    <div><label for="mealPayment">Paid with</label><select id="mealPayment" name="payment" required>${previousMeal?.payment==='card' ? '<option value="" selected disabled>Choose how you paid</option>' : ''}${imported ? '<option value="card"'+(unspecified?' selected':'')+'>WatCard · fund unspecified</option>':''}<option value="watcard"${other || unspecified || previousMeal?.payment==='card' ? '' : ' selected'}>WatCard meal funds</option><option value="other"${other ? ' selected' : ''}>Other / out of pocket</option></select></div>
+    <div><label for="mealLocation">Location <small>(optional)</small></label><input class="input" id="mealLocation" name="location" type="text" maxlength="160" placeholder="Dining hall or café" value="${escape(source?.id?.startsWith('watcard-import:') ? purchaseOutlet(source.location).name : source?.location)}"></div>
     ${imported ? `<label class="accountOption"><input type="checkbox" name="dining" ${(entry.dining ?? (entry.payment!=='card' || purchaseOutlet(entry.location).dining || hasDish(entry)))?'checked':''}><span>Include in dining statistics</span></label>` : ''}
     <label class="mealDeduction" for="mealDeduct"${other || unspecified ? ' hidden' : ''}><input type="checkbox" id="mealDeduct" name="deduct" ${deduct ? 'checked' : ''} ${other || unspecified ? 'disabled' : ''}><span>Subtract from my meal balance<small>Leave off if your balance already includes this meal.</small></span></label>
     <p id="mealError" class="error" role="alert"></p>
     <button class="primary" type="submit">${entry ? 'Save changes' : 'Save meal'}</button>
+    ${entry && hasDish(entry) && entry.dining !== false ? '<button type="button" class="secondary" data-act="repeatMeal">Log this meal again</button>' : ''}
     ${entry ? `<button type="button" class="removeMealButton" data-act="removeMeal" data-id="${escape(entry.id)}">Delete meal</button>` : ''}
   </form>`;
 }

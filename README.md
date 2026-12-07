@@ -62,6 +62,8 @@ On a phone, open **Spending → Sync WatCard purchases → Connect WatCard**. Co
 
 ## Spending
 
+Buy the same lunch twice? Open the first named receipt and choose **Log this meal again**. DailyServing fills in today’s date, the dish, location and previous price. Check what you paid and save the new receipt. Expand **How I paid** to see meal funds, out-of-pocket purchases and WatCard charges with an unspecified fund for the selected period.
+
 Open **Spending → Log a meal** to record what you ate, the date, the receipt amount and an optional location. Choose how you paid. An earlier WatCard receipt can be marked as already included in your balance. Meals paid another way appear in spending history while your WatCard allowance stays available for campus food.
 
 Choose **7 days**, **30 days** or **Entire term** to filter the chart, restaurant rankings and searchable purchase history together. Compare which restaurant you bought from most often with where you spent the most. Recognizable campus terminal names are grouped by outlet, including branches when Waterloo supplies a building code. Food Services terminals and logged meals count toward dining. Other purchases remain visible in total spending. Tap a purchase to correct the restaurant or its dining classification.

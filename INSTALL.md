@@ -1,6 +1,10 @@
-# DailyServing
+# Install DailyServing 0.9.0
 
-The Android app, iOS project and Chrome side panel share the planner in `www/`. The school directory and Waterloo demo travel with the app. Each installation keeps its own settings and meal-plan balance on that device.
+[Chrome ZIP](releases/DailyServing-Chrome.zip?raw=true) · [Android demo APK](releases/DailyServing-debug.apk?raw=true) · [iOS source](ios/) · [Guest walkthrough](DEMO.md#try-version-090)
+
+The Android app, iOS project and Chrome side panel share the planner in `www/`. Each installation stores the balance, meal history, preferences and optional nutrition values locally. Receipts you enter on one device stay on that device.
+
+To check that you have the current interface, finish Waterloo setup and look for **My plan** in the header and **Nutrition** beside **Spending**. You can test the budget, repeat orders and nutrition without a Waterloo account. If **For you** has no suggestions, check the selected date, service hours and remaining allowance. The guest walkthrough works even when kitchens are closed.
 
 ## Android
 

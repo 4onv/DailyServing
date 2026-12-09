@@ -1,18 +1,24 @@
 # DailyServing
 
-**Dev Winter of Creativity 2026 · Software Development & Technology**
+**[Dev Winter of Creativity 2026](https://devpost.com/software/dailyserving) · Software Development & Technology · v0.9.0**
 
-At Waterloo, a **meal plan** lets students pay ahead for campus food. When they buy lunch at a dining hall or café, they pay with their **WatCard** (their student ID), and the charge comes out of their meal balance. [Waterloo meal plans](https://uwaterloo.ca/food-services/traditional-residence-meal-plans)
+**I have $240 left and 20 days until finals end. Can I get the grilled cheese at Mudie’s and still afford dinner?**
 
-A Waterloo residence student has $240 left on their WatCard and twenty days until the end of exams. They’re standing in Village 1. Can they afford lunch at Mudie’s today and still have enough for dinner next week?
+At Waterloo, a [meal plan](https://uwaterloo.ca/food-services/traditional-residence-meal-plans) lets students prepay for campus food. They pay with their student ID, the **WatCard**. DailyServing turns the remaining meal funds into a daily allowance, checks which kitchens are serving and estimates the charge for each dish. In this example, lunch uses $4 of a $12 day, leaving **$8 for dinner**.
 
-DailyServing turns the remaining balance into a daily allowance and helps the student find a campus meal that fits. After lunch, they can log the receipt or sync their WatCard purchases from the mobile app or Chrome side panel. **Spending** answers two different questions about the past week, month or term. Where did I eat most often? Where did I spend the most?
+![DailyServing in Chrome showing a repeat order at Mudie’s, $10 across three purchases and nutrition recorded for one meal](releases/DailyServing-09.png)
 
-![Waterloo Advantage plan selection, daily allowance, a meal receipt and the spending journal](releases/DailyServing-preview.webp)
+The three screens follow the same student in the Waterloo demo.
+
+- **Serving** brings back a favourite lunch when it fits today’s budget, service hours and food preferences. Switch from **For you** to **Lowest price** to compare.
+- **Spending** shows $10 across two $4 sandwiches and a $2 bagel. The student paid for the second sandwich and bagel out of pocket, so the meal balance is still $236.
+- **Nutrition** shows 195 kcal for the bagel and marks both sandwiches as missing data. A WatCard charge alone can’t tell you what was on the plate.
 
 ## Try it
 
-Follow one lunch from the campus map on Android to the receipt in the Chrome side panel. The 2:43 demo includes optional English captions. [Watch the narrated demo (MP4)](releases/DailyServing-demo.mp4?raw=true) · [Demo walkthrough](DEMO.md)
+[Watch the original 2:43 demo](https://youtu.be/sqGxZkiH334) · [Download the captioned MP4](releases/DailyServing-demo.mp4?raw=true) · [Recreate the three screens above](DEMO.md#try-version-090)
+
+The video follows a lunch on Android and in the Chrome side panel. The current build adds personalized suggestions, a Nutrition tab and larger tap targets. **My plan** is now in the header.
 
 | Platform | Open the demo |
 | --- | --- |

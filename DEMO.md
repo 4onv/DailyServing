@@ -12,11 +12,21 @@ DailyServing turns your Waterloo meal plan balance into a daily budget and finds
 
 [Download the Devpost project thumbnail (PNG)](releases/DailyServing-thumbnail.png?raw=true)
 
-## Walkthrough
+## Try version 0.9.0
 
-The latest build adds **Nutrition** and moves **My plan** into the header. To try Nutrition without an account, log a plain bagel, choose the 71 g plain bagel reference portion and save. Open the meal, edit the values and check that the meal balance stays the same. On **Serving**, compare **For you** with **Lowest price** when priced dishes are available. The app only promotes prior orders that fit the current menu and budget.
+![Serving, Spending and Nutrition in Chrome using three sample receipts](releases/DailyServing-09.png)
 
-**Try the newer Spending tools after the video.** In a fresh Waterloo demo, log a $4 grilled cheese at Mudie’s paid with meal funds. Open that receipt, tap **Log this meal again**, change the payment to **Other / out of pocket**, and save. Under **7 days → How I paid**, you’ll see $4 in each category and $8 spent overall. Only the first $4 comes out of the starting meal balance.
+[Install the current build](INSTALL.md) and start a fresh **Waterloo demo** with **Traditional C** and the **$240 sample balance**. Skip sign-in. The screenshots use December 3, 2026 at lunchtime in Waterloo. On your device, the daily allowance and available meals change with the date and time.
+
+1. Open **Spending → Log a meal**. Enter **Tomato Grilled Cheese**, **Mudie’s** and **$4**. Keep today’s date, pay with **WatCard meal funds** and save. The balance drops to **$236**.
+2. Open that receipt, tap **Log this meal again**, change the payment to **Other / out of pocket** and save. Leave nutrition blank on both sandwiches. Under **7 days → How I paid**, check that each payment method shows $4.
+3. Open **Serving → For you**. When the sandwich is on offer and fits your allowance, its card shows two orders in 30 days. Switch to **Lowest price** to compare. Outside service hours, continue with the journal. **My plan** in the header shows your balance.
+4. In **Nutrition → Log a meal**, enter **Plain bagel**, **$2** and **Other / out of pocket**. Expand **Nutrition (optional)**, select **Plain bagel · 71 g** and save. The $2 price is a sample receipt. The portion uses a Health Canada average.
+5. Check **Nutrition → Today** for **1 of 3 meals**, **195 kcal**, **7 g protein**, **38 g carbs** and **1 g fat**. Tap either sandwich to add its label later. **Spending** now shows **$10**, with **$4** from meal funds and **$6** out of pocket. The WatCard balance stays at **$236**.
+
+## Original video walkthrough
+
+The video shows the earlier interface. Its timestamps follow the recorded example, which uses a separate set of receipts.
 
 | Time | What to look for |
 | --- | --- |

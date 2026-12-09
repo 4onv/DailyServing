@@ -44,6 +44,8 @@ Students in traditional residences can choose Traditional A–C. Students living
 
 ## Find lunch on campus
 
+**For you** uses the last 30 days of dining history on this device. It ranks matching dish names first, then familiar restaurants, then lower estimated charges. Only priced dishes that fit the current allowance per purchase, food preferences and service schedule qualify. **Lowest price** sorts by estimated debit alone. A register name can suggest a familiar location, but only a dish name counts as a previous order.
+
 On **Menu**, type `v1 tomato` to find the Tomato Grilled Cheese at Mudie’s when it’s offered. Search accepts dishes, stations, outlets and building names or codes. You can narrow the results by date and outlet, or use **Open now** to check what’s serving at this hour. Your saved food preferences still apply.
 
 On **Map**, search for **V1**, **Mudie’s** or a landmark such as **Ring Road**. Enlarge the map to see nearby buildings and paths. Select a dining building to see its outlets and hours, then open the menu. Choose a starting building such as **MKV** to see nearby meals. Suggestions use Waterloo’s current service hours, your food preferences and the amount available per purchase. Published-price dishes within budget appear first. Specials with unlisted prices show **Counter price**. Distances are straight-line estimates to buildings.
@@ -69,6 +71,12 @@ Open **Spending → Log a meal** to record what you ate, the date, the receipt a
 Choose **7 days**, **30 days** or **Entire term** to filter the chart, restaurant rankings and searchable purchase history together. Compare which restaurant you bought from most often with where you spent the most. Recognizable campus terminal names are grouped by outlet, including branches when Waterloo supplies a building code. Food Services terminals and logged meals count toward dining. Other purchases remain visible in total spending. Tap a purchase to correct the restaurant or its dining classification.
 
 The WatCard history screen lists the register and charge amount. You can add a dish from your receipt to see it in **Most-ordered dishes**. A term covers the four calendar months of your selected Waterloo term, including move-in meals, through today or term end. [Waterloo’s academic terms](https://ucalendar.uwaterloo.ca/2223/PDFS/uw.pdf#page=6) · [Campus dining locations](https://uwaterloo.ca/food-services/locations-and-hours)
+
+## Nutrition
+
+Open **Nutrition** to review today, the last 7 days or the last 30 days. Tap a meal to enter energy, protein, carbohydrates and fat from a label. You can also choose one of 13 reference portions. The tab shows the number of meals with values, so a missing label stays visible. The bars compare each recorded meal’s energy with the highest recorded value in the selected period.
+
+In a fresh demo, log a plain bagel with the **Plain bagel · 71 g** reference portion. Its estimate adds 195 kcal, 7 g protein, 38 g carbohydrates and 1 g fat. These are generic averages. Waterloo recipes and portions vary. DailyServing leaves nutrition blank on imported transactions until you add it. [Health Canada reference tables](https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/nutrient-data/nutrient-value-some-common-foods-2008.html) · [Nutrition at Waterloo](https://uwaterloo.ca/food-services/about-us/nutrition)
 
 ## How it works
 

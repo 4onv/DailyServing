@@ -14,6 +14,8 @@ DailyServing turns your Waterloo meal plan balance into a daily budget and finds
 
 ## Walkthrough
 
+The latest build adds **Nutrition** and moves **My plan** into the header. To try Nutrition without an account, log a plain bagel, choose the 71 g plain bagel reference portion and save. Open the meal, edit the values and check that the meal balance stays the same. On **Serving**, compare **For you** with **Lowest price** when priced dishes are available. The app only promotes prior orders that fit the current menu and budget.
+
 **Try the newer Spending tools after the video.** In a fresh Waterloo demo, log a $4 grilled cheese at Mudie’s paid with meal funds. Open that receipt, tap **Log this meal again**, change the payment to **Other / out of pocket**, and save. Under **7 days → How I paid**, you’ll see $4 in each category and $8 spent overall. Only the first $4 comes out of the starting meal balance.
 
 | Time | What to look for |

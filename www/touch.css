@@ -1,0 +1,93 @@
+/* The allowance is a single meal ticket, with the remaining term on its stub. */
+body[data-theme=waterloo] {
+  --paper:#1c1e1c; --panel:#292d2a; --soft:#343a36; --line:#474d48;
+  --action:#ffda59; --accent:#ffdc72; --muted:#c2c9c3;
+}
+body[data-theme=waterloo] #shell {
+  background:linear-gradient(180deg,#10161277,#1c1e1cba 154px,var(--paper) 340px),
+    url(assets/photos/waterloo-campus.webp) center top/auto 340px no-repeat var(--paper);
+}
+#shell > header { gap:8px; padding-block:5px; min-height:56px }
+#planShortcut { min-height:44px; padding:0 8px; color:var(--accent); font-weight:650; font-size:.9rem }
+#planShortcut::after { content:" ›" }
+#headerText { text-wrap:balance }
+#mark { width:29px; height:29px }
+main { padding-top:13px }
+.servingHeading { padding:6px 0 14px; min-height:72px }
+.servingHeading h1,.spendingHeading h1 { font-size:clamp(2rem,8vw,2.55rem); text-shadow:0 1px 8px #12171377 }
+.dayPicker { background:#202520cc; border-radius:14px; padding-inline:11px }
+.budgetPanel {
+  position:relative; overflow:hidden; color:#25220e; border:0; border-radius:18px;
+  background:linear-gradient(110deg,#ffe58b,#ffd34b 72%,#ffce3b);
+  padding-inline:20px; box-shadow:0 6px 16px #0c100f24;
+  --muted:#504422;
+}
+.budgetPanel .metric { padding-block:17px; font-weight:600 }
+.budgetPanel .value { color:#201f17; font-size:clamp(2.7rem,14vw,4rem); font-variant-numeric:tabular-nums }
+.daysRing .track { stroke:#35291326 }
+.daysRing .arc { stroke:#2c291d }
+.daysRing small { color:inherit }
+.budgetPanel .two { position:relative; border-top:1.5px dashed #46361270; padding-block:12px 15px }
+.budgetPanel .two::before,.budgetPanel .two::after {
+  content:""; position:absolute; top:-9px; width:18px; height:18px; border-radius:50%; background:var(--paper);
+}
+.budgetPanel .two::before { left:-29px }
+.budgetPanel .two::after { right:-29px }
+.budgetPanel .two > div + div { border-color:#302a193d }
+.pickModes,.spendingRange { display:flex; width:100%; padding:3px; border-radius:15px; background:#141714a8; border:1px solid #ffffff17 }
+.pickModes { margin:12px 0 14px }
+.pickModes button,.spendingRange button { min-height:44px; flex:1; border-radius:12px; text-align:center; color:var(--muted); font-weight:600; font-size:.89rem; padding:4px 5px }
+.pickModes [aria-pressed=true],.spendingRange button[aria-pressed=true] { background:#424840; color:#fff6cb; box-shadow:0 2px 6px #0002 }
+.food { padding:13px 0 }
+.dishThumb { width:67px; height:62px; border-radius:13px }
+.featuredFood { border-radius:18px; background:var(--panel); padding:0 0 16px; border:1px solid #ffffff12 }
+.featuredFood .dishThumb { height:clamp(126px,39vw,187px); margin-bottom:14px }
+.featuredFood .grow { padding-left:15px }
+.featuredFood .price { padding-right:15px; font-size:1.15rem }
+.food .pickReason { color:#a5e2bd; font-weight:570; margin-top:6px }
+.noPicks { padding:14px 0; border-block:1px solid var(--line) }
+.primary,.secondary,.fieldBtn,.planChoice,.input,select,.foodSearch,.lightBox,.menuFilters { border-radius:13px }
+.primary,.secondary,.setting { min-height:50px }
+nav:not(:empty) { background:#222623f5; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); border-color:#ffffff21; z-index:10 }
+nav button { min-width:0; min-height:54px; border-radius:14px; gap:4px; font-size:clamp(.69rem,3.3vw,.82rem) }
+nav button[aria-current=page] { background:#ffda5919; color:var(--action) }
+#toast { bottom:calc(78px + env(safe-area-inset-bottom)); z-index:11 }
+dialog { border-radius:22px 22px 0 0; max-height:91dvh }
+.sheetHead { position:sticky; top:-14px; background:var(--paper); padding-block:5px; z-index:3 }
+.sheetHead .iconBtn { background:var(--soft) }
+.spendingPanel,.nutritionPanel { background:linear-gradient(128deg,#323933,#242825); border:1px solid #ffffff21; border-radius:18px }
+.nutritionPanel { padding:15px }
+.nutritionTotal { margin:19px 0 4px; color:var(--accent); font-weight:600 }
+.nutritionTotal strong { font:600 3.65rem/1 "Barlow Condensed",sans-serif; overflow-wrap:anywhere }
+.nutritionPanel p { color:var(--muted); font-size:.9rem }
+.macroTotals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:18px 0 1px; gap:10px }
+.macroTotals div { border-top:4px solid #95ddba; padding-top:7px }
+.macroTotals div:nth-child(2) { border-color:#ffcd74 }
+.macroTotals div:last-child { border-color:#b5b3ff }
+.macroTotals dt { font-size:.87rem; color:var(--muted) }
+.macroTotals dd { margin:0; font-size:1.15rem; font-weight:600; overflow-wrap:anywhere }
+.nutritionMeal { display:flex; align-items:center; justify-content:space-between; gap:10px; position:relative; width:100%; padding:17px 0; border-bottom:1px solid var(--line) }
+.nutritionMeal span { display:grid; gap:3px; min-width:0; overflow-wrap:anywhere }
+.nutritionMeal b { color:var(--accent); flex-shrink:0; font-variant-numeric:tabular-nums }
+.nutritionMeal i { position:absolute; bottom:-1px; height:3px; background:#95ddba; border-radius:3px }
+#mealNutrition { margin:0; border-block:1px solid var(--line); scroll-margin-top:60px; min-width:0 }
+#mealNutrition summary { color:var(--accent); min-height:48px }
+#mealNutrition .fine { margin-block:10px }
+.nutritionInputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.nutritionInputs input { margin-top:5px }
+.mealEntryForm { grid-template-columns:minmax(0,1fr) }
+@media(max-width:360px) {
+  #shell > header { padding-inline:12px; gap:5px }
+  .servingHeading { min-height:0; flex-wrap:wrap; gap:8px }
+  .dayPicker { padding-inline:7px }
+  .spendingRange button { padding-inline:2px; font-size:.82rem }
+  .nutritionPanel { padding:12px }
+  .dishThumb { width:54px; height:54px }
+}
+@media(min-width:600px) { dialog { border-radius:20px } }
+@media(prefers-reduced-motion:no-preference) {
+  button:not(.leaflet-control button),.setting { transition:transform .14s ease-out,background-color .16s ease-out }
+  button:is(.food,.fieldBtn,.journalItem,.nutritionMeal,.primary,.secondary,.planChoice,.campusTicket,.iconBtn):enabled:active,
+  nav button:active,.pickModes button:active,.spendingRange button:active { transform:scale(.974) }
+  dialog[open] { animation:slide .23s cubic-bezier(.22,.85,.3,1) }
+}

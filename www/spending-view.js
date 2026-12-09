@@ -1,4 +1,5 @@
 import { money, dateLabel, parseMoney } from './planner.js';
+import {nutritionFields, readNutrition} from './nutrition-view.js';
 import { spendingSummary, daySpending } from './meal-history.js';
 import { icon } from './icons.js';
 import { foodSearch, searchField } from './food-search.js';
@@ -165,6 +166,7 @@ export function mealForm(today, entry, previousMeal) {
     <div><label for="mealLocation">Location <small>(optional)</small></label><input class="input" id="mealLocation" name="location" type="text" maxlength="160" placeholder="Dining hall or café" value="${escape(source?.id?.startsWith('watcard-import:') ? purchaseOutlet(source.location).name : source?.location)}"></div>
     ${imported ? `<label class="accountOption"><input type="checkbox" name="dining" ${(entry.dining ?? (entry.payment!=='card' || purchaseOutlet(entry.location).dining || hasDish(entry)))?'checked':''}><span>Include in dining statistics</span></label>` : ''}
     <label class="mealDeduction" for="mealDeduct"${other || unspecified ? ' hidden' : ''}><input type="checkbox" id="mealDeduct" name="deduct" ${deduct ? 'checked' : ''} ${other || unspecified ? 'disabled' : ''}><span>Subtract from my meal balance<small>Leave off if your balance already includes this meal.</small></span></label>
+    ${nutritionFields(source)}
     <p id="mealError" class="error" role="alert"></p>
     <button class="primary" type="submit">${entry ? 'Save changes' : 'Save meal'}</button>
     ${entry && hasDish(entry) && entry.dining !== false ? '<button type="button" class="secondary" data-act="repeatMeal">Log this meal again</button>' : ''}
@@ -192,6 +194,6 @@ export function readMealForm(form) {
   if (!date || !fields.date.validity.valid) throw new Error('Choose today or an earlier date.');
   if (cents === null) throw new Error('Enter the receipt amount in dollars and cents, such as 4.75.');
   const payment = fields.payment.value;
-  return {name, date, cents, location, payment, deduct:payment === 'watcard' && fields.deduct.checked,
+  return {name, date, cents, location, payment, nutrition:readNutrition(form), deduct:payment === 'watcard' && fields.deduct.checked,
     ...(fields.namedItem('dining') ? {dining:fields.namedItem('dining').checked} : {})};
 }

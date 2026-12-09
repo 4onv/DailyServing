@@ -33,6 +33,7 @@ function makeEntry(input, today, id, plan, term, payment = 'watcard') {
   if (typeof id !== 'string' || !id.trim()) throw new Error('This meal needs an ID. Reopen the meal form and try again.');
   return {id, date: input.date, name, location, cents: input.cents, deduct: payment === 'watcard' && input.deduct, plan: payment === 'watcard' ? plan : null, term, payment,
     ...(input.time ? {time:input.time} : {}), ...(input.terminal ? {terminal:input.terminal} : {}),
+    ...(input.nutrition ? {nutrition:input.nutrition} : {}),
     ...(typeof input.dining === 'boolean' ? {dining:input.dining} : {})};
 }
 
@@ -53,7 +54,8 @@ export function addMeal(profile, input, today) {
   const existing = state.entries.find(row => row.id === entry.id);
   if (existing) {
     // Repeating the same save after a retry must not debit the card twice.
-    if (Object.keys(entry).every(key => existing[key] === entry[key])) return state;
+    if (Object.keys(entry).every(key => key==='nutrition'
+      ? JSON.stringify(existing[key])===JSON.stringify(entry[key]) : existing[key] === entry[key])) return state;
     throw new Error('Another meal already uses this ID. Reopen the meal form.');
   }
   const balance = changeBalance(state, entry.deduct ? -entry.cents : 0);
@@ -72,7 +74,7 @@ export function editMeal(profile, id, input, today) {
   const old = state.entries[index];
   const plan = input.plan === undefined ? old.plan : input.plan;
   const term = input.term === undefined ? old.term : input.term;
-  const updated = makeEntry({...input,time:input.date === old.date ? old.time : '',terminal:old.terminal,dining:input.dining ?? old.dining}, today, old.id, plan, term, input.payment ?? old.payment);
+  const updated = makeEntry({nutrition:old.nutrition,...input,time:input.date === old.date ? old.time : '',terminal:old.terminal,dining:input.dining ?? old.dining}, today, old.id, plan, term, input.payment ?? old.payment);
   const difference = (old.deduct ? old.cents : 0) - (updated.deduct ? updated.cents : 0);
   const balance = changeBalance(state, difference);
   const entries = state.entries.slice();

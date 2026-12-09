@@ -13,6 +13,8 @@ import { foodSearch, searchField } from './food-search.js';
 import { canSyncWatCard, openCampusAccounts, openSetupWatCardBalance, setupWatCardAction } from './campus-account-view.js';
 import { spendingPeriod } from './purchase-analytics.js';
 import { saveCardHistory } from './watcard-import.js';
+import {mealPicks, nutrients} from './meal-insights.js';
+import {nutritionView, fillPortion} from './nutrition-view.js';
 
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -35,6 +37,7 @@ function read() {
 let state=read(),stage=state.done?'today':'school',selectedSchool=state.done?uw:null,selectedDate='',venueFilter='',activeItems=[],liveItems=new Map(),pending=new Map(),statusText=new Map();
 let selectedPlan=state.plan, toastTimer,schoolLimit=40,activeItem;
 let spendingRange=7, editingMeal=null, setupBaseline=null;
+let nutritionRange=1, pickMode='personal';
 let setupHistory=null;
 let menuQuery='', journalQuery='';
 const attempted=new Map();
@@ -88,6 +91,7 @@ function theme() {
   }
   document.querySelector('meta[name="theme-color"]').content = school?.id === 'waterloo' ? '#222321' : '#fff7f8';
   $('headerText').textContent = school?.name || 'Campus dining';
+  $('planShortcut').hidden=!state.done || !['today','menu','map','spending','nutrition','profile'].includes(stage);
   $('headerAction').innerHTML = school?.id==='waterloo'
     ? '<img class="campusSeal" src="assets/photos/waterloo-seal.webp" alt="University of Waterloo seal">'
     : icon('info',20);
@@ -158,21 +162,21 @@ function foodPhoto(item) {
   if (item.venueId==='revelation') return {file:'ron-eydt-village', caption:'Entrance to Ron Eydt Village'};
   return null;
 }
-function foodRow(item, featured=false) {
+function foodRow(item, featured=false, reason='') {
   const idx=activeItems.push(item)-1, cost=charge(item), place=venue(item.venueId);
   const photo=stage==='menu' && venueFilter && !foodPhotos[item.name] ? null : foodPhoto(item);
-  const where=[place?.name,item.station].filter(Boolean).join(' · ');
+  const where=[...new Set([place?.name,item.station].filter(Boolean))].join(' · ');
   return `<button class="food ${featured===true && photo?'featuredFood':''}" data-food="${idx}">
     ${photo?`<img class="dishThumb" src="assets/photos/${photo.file}.webp" loading="lazy" alt="">`:''}
-    <span class="grow"><strong>${safe(item.name)}</strong><small>${safe(where)}</small></span>
+    <span class="grow"><strong>${safe(item.name)}</strong><small>${safe(where)}</small>${reason?`<small class="pickReason">${safe(reason)}</small>`:''}</span>
     <span class="price">${cost===null?'Counter price':money(cost)}${cost===null?'':'<small>est. debit</small>'}</span></button>`;
 }
 function selectedAllocation() {const b=budget();return b.find(d=>d.date===selectedDate)||b[0];}
 function menuDate(){if(stage==='map')return today;return stage==='menu' ? browseDate || today : selectedAllocation()?.date || today;}
-function recommended(date,cap) {
-  const unique=new Set();
-  return cards(date).filter(i=>matches(i)&&charge(i)!==null&&charge(i)<=cap)
-    .sort((a,b)=>charge(b)-charge(a)||a.name.localeCompare(b.name)).filter(i=>!unique.has(i.name)&&unique.add(i.name));
+function pickReason({orders,visits}) {
+  if (orders) return `Ordered ${orders===1?'once':orders+' times'} in 30 days`;
+  if (visits) return `${visits} ${visits===1?'purchase':'purchases'} here in 30 days`;
+  return '';
 }
 function daysRing(remaining) {
   const total=diningDays(term(),term().start,state).length;
@@ -188,7 +192,7 @@ function todayView() {
   const logged=daySpending(state,day,'watcard');
   const purchases=Math.max(0,state.meals-logged.count);
   const cap=purchases?Math.floor(alloc.cents/purchases):0;
-  const ideas=recommended(day,cap).slice(0,3);
+  const ideas=mealPicks(cards(day),state,today,cap,charge,item=>venue(item.venueId)?.name,pickMode).slice(0,3);
   const specials=cards(day).filter(i=>matches(i)&&i.price==null).slice(0,2);
   return `<div class="servingHeading"><h1>${day===today?'Today’s serving':'Daily serving'}</h1>
     <div class="dayPicker">${icon('calendar',16)}<label for="viewDay">${dateLabel(day,{weekday:'short',month:'short',day:'numeric'})}</label>${icon('right',14)}
@@ -196,7 +200,11 @@ function todayView() {
     <section class="budgetPanel"><div class="metric"><div><span>${day===today && logged.cents?'Left to spend today':'Daily allowance'}</span><div class="value">${money(alloc.cents)}</div></div>${daysRing(b.length)}</div>
     <div class="two"><div><small>WatCard balance</small><b>${money(state.balance)}</b></div><div><small>Plan through</small><b>${dateLabel(term().end)}</b></div></div></section>
     <div class="section"><div><h2>Meal suggestions</h2><p class="fine">${purchases?`${money(cap)} per purchase · ${purchases} left for the day`:'Daily purchases recorded'}</p></div>${button('menu','Full menu','textBtn')}</div>
-    ${ideas.length?ideas.map((item,i)=>foodRow(item,i===0)).join(''):'<p class="empty">No priced picks for this time and budget. Check the campus menu.</p>'}
+    ${ideas.length?`<div class="pickModes" role="group" aria-label="Sort meal suggestions">
+      <button data-pick="personal" aria-pressed="${pickMode==='personal'}">For you</button>
+      <button data-pick="price" aria-pressed="${pickMode==='price'}">Lowest price</button></div>
+      ${ideas.map((pick,i)=>foodRow(pick.item,i===0,pickReason(pick))).join('')}`:
+      `<div class="noPicks"><p>${purchases?'No priced dishes fit this time and budget.':'You’ve logged your planned purchases.'}</p>${button('dayMenu','Browse the day’s menu','textBtn')}</div>`}
     ${specials.length?`<div class="section"><h2>Dining hall specials</h2></div>${specials.map(item=>foodRow(item)).join('')}`:''}
     <p class="note">On an active ${safe(plan(state.plan).name)} plan, meal funds cover half the eligible food price.</p>`;
 }
@@ -274,6 +282,14 @@ function historyDates(termId,range) {
 function openMealEditor(entry, previousMeal) {
   editingMeal=entry || null;
   showSheet(entry?'Edit meal':previousMeal?'Log this meal again':'Log a meal',mealForm(today,entry,previousMeal));
+  if (stage==='nutrition') {
+    $('mealNutrition').open=true;
+    if (entry) {
+      $('portion').focus({preventScroll:true});
+      $('mealNutrition').scrollIntoView({block:'start'});
+      return;
+    }
+  }
   if (previousMeal) syncMealFormDate($('mealEntry'),today);
   $(previousMeal?'mealCost':'mealName')?.focus({preventScroll:true});
 }
@@ -371,14 +387,15 @@ function replacePage(markup) {
 }
 function render(){
   theme();activeItems=[];
-  const views={school:schoolView,preview,plans,balance:balanceScreen,today:todayView,menu:menuView,spending,profile};
+  const views={school:schoolView,preview,plans,balance:balanceScreen,today:todayView,menu:menuView,spending,profile,
+    nutrition:()=>nutritionView(state,today,nutritionRange)};
   if(mapMounted){unmountCampusMap(stage!=='map');mapMounted=false;}
   if(stage==='map'){
     const model=getMapModel();
     $('main').innerHTML=campusMapView(model);
     displayMap(model);mapMounted=true;
   } else replacePage(views[stage]());
-  $('nav').innerHTML=['today','menu','map','spending','profile'].includes(stage)?[['today','tray','Serving'],['menu','menu','Menu'],['map','pin','Map'],['spending','chart','Spending'],['profile','sliders','My plan']].map(([key,i,label])=>`<button ${stage===key?'aria-current="page"':''} data-act="${key}">${icon(i,21)}${label}</button>`).join(''):'';
+  $('nav').innerHTML=!$('planShortcut').hidden?[['today','tray','Serving'],['menu','menu','Menu'],['map','pin','Map'],['spending','chart','Spending'],['nutrition','leaf','Nutrition']].map(([key,i,label])=>`<button ${stage===key?'aria-current="page"':''} data-act="${key}">${icon(i,21)}${label}</button>`).join(''):'';
   if(['today','menu','map'].includes(stage)&&!attempted.has(menuDate()))queueMicrotask(()=>refreshMenu(false));
 }
 async function refreshMenu(force) {
@@ -459,7 +476,7 @@ function navigateBack(){
   if($('sheet').open){$('sheet').close();return true;}
   if(stage==='balance'){go('plans');return true;}
   if(stage==='plans'||stage==='preview'){selectedSchool=state.done?uw:null;go(state.done?'profile':'school');return true;}
-  if(['profile','spending','menu','map'].includes(stage)){go('today');return true;}
+  if(['profile','spending','menu','map','nutrition'].includes(stage)){go('today');return true;}
   return false;
 }
 document.addEventListener('click',e=>{
@@ -471,6 +488,13 @@ document.addEventListener('click',e=>{
   }
   if(node.hasAttribute('data-food')){const item=activeItems[Number(node.dataset.food)];if(item)detail(item);return;}
 
+  if (node.dataset.nutritionRange || node.dataset.pick) {
+    if (node.dataset.pick) pickMode=node.dataset.pick;
+    else nutritionRange=Number(node.dataset.nutritionRange);
+    render();
+    document.querySelector(node.dataset.pick ? '.pickModes [aria-pressed=true]' : '[data-nutrition-range][aria-pressed=true]')?.focus({preventScroll:true});
+    return;
+  }
   if (node.dataset.range) {
     spendingRange=node.dataset.range==='term'?'term':Number(node.dataset.range)===30?30:7;render();
     document.querySelector('[data-range="'+spendingRange+'"]')?.focus();
@@ -506,6 +530,12 @@ document.addEventListener('click',e=>{
       break;
     case 'broadenMenu':
       menuQuery='';venueFilter='';openOnly=false;render();$('menuQuery').focus({preventScroll:true});break;
+    case 'clearNutrition':
+      $('portion').value='';
+      fillPortion(node.form);
+      break;
+    case 'dayMenu':
+      browseDate=menuDate();openOnly=false;venueFilter='';menuQuery='';go('menu');break;
     case 'addMeal':openMealEditor();break;
     case 'repeatMeal':
       if (editingMeal) openMealEditor(null,editingMeal);
@@ -540,7 +570,7 @@ document.addEventListener('click',e=>{
       if(stage!=='menu'){browseDate='';openOnly=true;}
       go('menu');break;
     case 'menuToday':browseDate='';openOnly=true;render();break;
-    case 'balance':case 'today':case 'map':case 'spending':case 'profile':go(a);break;
+    case 'balance':case 'today':case 'map':case 'spending':case 'nutrition':case 'profile':go(a);break;
     case 'sample':$('balance').value='240.00';$('balance').focus();break;
     case 'refresh':refreshMenu(true);break;
     case 'log':{
@@ -573,6 +603,10 @@ function updateSearchResults(field) {
   }
 }
 document.addEventListener('input',e=>{
+  if (e.target.form?.id==='mealEntry' && nutrients.includes(e.target.name)) {
+    $('portion').value='';
+    $('mealNutrition').querySelector('summary').textContent='Nutrition · your values';
+  }
   if(e.target.id==='q'){schoolLimit=40;updateSchools();}
   else if (e.target.type==='search') updateSearchResults(e.target);
   else if (e.target.id==='mealName' && e.target.value.trim() && !e.target.form.dataset.diningTouched) {
@@ -582,6 +616,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;
+  if(el.id==='portion') fillPortion(el.form);
   if (el.name==='dining' && el.form?.id==='mealEntry') el.form.dataset.diningTouched='yes';
   if(el.id==='planFamily'){
     const choices=waterloo.plans.filter(p=>p.family===el.value);

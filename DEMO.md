@@ -12,6 +12,19 @@ DailyServing turns your Waterloo meal plan balance into a daily budget and finds
 
 [Download the Devpost project thumbnail (PNG)](releases/DailyServing-thumbnail.png?raw=true)
 
+## Try the sample day
+
+[Watch the updated narrated cut](releases/DailyServing-1.0-demo.mp4?raw=true). It keeps the original voice and music, with new screen captures of search, planning, logging and exam closures from 1:30 to 2:01. The other scenes show the earlier build. The video uses a December 3 example. To try the current app without relying on live service hours, use the separate December 11 sample below.
+
+1. Choose **Explore a sample day** at startup or in **My plan**. It opens at 12:15 pm Waterloo time with a $12 allowance.
+2. Open **Menu**, search **rev tofu**, save Lemon Pepper Tofu with the heart and open it. Waterloo lists soy and sulphites. Ask staff about allergies and current recipes.
+3. Tap **Plan this meal**, choose 12:30 pm, and enter $9.50 as an example price. Save to **My day**. The estimated debit is $4.75.
+4. Browse the day’s menu, search **V1 tomato**, and plan Tomato Grilled Cheese at 6 pm. Check that the two meals total $8.75 and leave $3.25.
+5. Log the tofu receipt at $4.50. The balance drops from $144 to $139.50, and dinner stays planned. Check **Spending** for the recorded amount.
+6. Exit the sample and start it again. In **Plan my day → Find two meals**, keep $3 aside and compare pairs at 12:30 and 6 pm. Add a pair. Both meals are editable and your balance is unchanged.
+
+![Three screens from the two-meal example](releases/DailyServing-menu.png)
+
 ## Try version 0.9.0
 
 ![Serving, Spending and Nutrition in Chrome using three sample receipts](releases/DailyServing-09.png)

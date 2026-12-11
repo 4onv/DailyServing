@@ -1,0 +1,485 @@
+/* A menu board and meal ticket sized for a narrow side panel. */
+.kHead,
+.kGroupHead,
+.kSummary,
+.kRow,
+.kDish,
+.kToday,
+.kTotals,
+.kPlanned > div,
+.kVenue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.kHead {
+  padding: 8px 0 16px;
+}
+.kHead h1 {
+  font-size: clamp(1.95rem, 8.3vw, 2.4rem);
+  line-height: 1.04;
+  margin: 0;
+}
+.kHead p,
+.kGroupHead p,
+.kPlanned p,
+.kSaved p,
+.kContext {
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.kHead p {
+  color: #eee;
+}
+.kDayBtn,
+.kChip,
+.kSummary button,
+.kGroupHead button,
+.dateJump,
+.kHeart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.kDayBtn {
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--action);
+  color: var(--on-action);
+  flex-shrink: 0;
+}
+.kDays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  margin-bottom: 14px;
+}
+.kDays button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 6px 0 9px;
+  border-radius: 12px;
+  background: #222722e0;
+  color: var(--muted);
+  font-size: 0.79rem;
+  font-weight: 550;
+}
+.kDays b {
+  font-size: 1.12rem;
+  line-height: 1.23;
+  color: var(--ink);
+}
+.kDays button[aria-pressed='true'],
+.kDays button[aria-pressed='true'] b {
+  background: var(--action);
+  color: var(--on-action);
+}
+.kDays i {
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.kToolbar,
+.kOptions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.kToolbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px;
+}
+.kChip,
+.dateJump {
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 24px;
+}
+.kChip.isOn,
+.dateJump {
+  color: var(--accent);
+  border-color: #bd9e44;
+  background: #363224;
+}
+.kChip.isOn svg {
+  stroke-width: 2.25;
+}
+.kVenue {
+  border-bottom: 1px solid var(--line);
+  gap: 6px;
+  color: var(--accent);
+}
+.kVenue select {
+  flex: 1;
+  min-width: 0;
+  padding-left: 2px;
+  background-color: transparent;
+  border: 0;
+  color: var(--ink);
+  font-weight: 620;
+}
+.kVenue option {
+  background: var(--paper);
+}
+.kSummary {
+  font-size: 0.86rem;
+  color: var(--muted);
+  min-height: 48px;
+}
+.kGroup {
+  padding: 0 14px;
+  background: var(--panel);
+  border-radius: 17px;
+  margin: 0 0 16px;
+  overflow: hidden;
+}
+.kGroupHead {
+  padding: 13px 0 10px;
+}
+.kGroupHead h2 {
+  margin: 0;
+  font-size: 1.48rem;
+  overflow-wrap: anywhere;
+}
+.kGroupHead button {
+  color: var(--accent);
+  padding-left: 8px;
+}
+.kGroupHead p.kOpen,
+.kOpen,
+.kName small {
+  color: #a6e1bf;
+}
+.kGroup h3 {
+  margin: 0 -14px;
+  padding: 6px 14px;
+  font:
+    650 0.82rem/1.3 'Source Sans 3',
+    sans-serif;
+  color: #ffdf89;
+  background: #353a33;
+  letter-spacing: 0.02em;
+}
+.kRow {
+  gap: 0;
+  margin-right: -10px;
+}
+.kRow + .kRow {
+  border-top: 1px solid var(--line);
+}
+.kDish {
+  min-width: 0;
+  flex: 1;
+  padding: 14px 0;
+  min-height: 66px;
+  gap: 8px;
+}
+.kDish img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 11px;
+}
+.kName {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.13;
+}
+.kName strong {
+  font-weight: 610;
+  font-size: 0.98rem;
+}
+.kName small,
+.kPrice small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 470;
+}
+.kPrice {
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.8rem;
+  max-width: 71px;
+  line-height: 1.12;
+}
+.kPrice:has(small) {
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 670;
+}
+.kPrice small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.kHeart {
+  width: 44px;
+  min-height: 50px;
+  color: var(--muted);
+}
+.kHeart[aria-pressed='true'] svg {
+  fill: var(--action);
+  stroke: var(--action);
+}
+.kFooter,
+.kEmpty {
+  font-size: 0.89rem;
+  color: var(--muted);
+  margin: 14px 0 30px;
+}
+.kFooter a {
+  display: block;
+  padding: 14px 0;
+}
+.kToday {
+  width: 100%;
+  gap: 7px;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+  font-size: 0.91rem;
+  line-height: 1.2;
+}
+.kToday span {
+  flex: 1;
+  font-weight: 620;
+}
+.kToday b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.kToday svg:last-child {
+  color: var(--accent);
+}
+.kOptions button {
+  min-height: 44px;
+  padding: 0 12px;
+}
+.kOptions .secondary {
+  width: auto;
+  flex: 1;
+}
+.kWeek button {
+  display: grid;
+  grid-template-columns: minmax(92px, auto) 1fr 16px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 0;
+  min-height: 54px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.91rem;
+}
+.kWeek button span {
+  color: var(--muted);
+  text-align: right;
+}
+.kRecipe {
+  margin: 10px 0 15px;
+}
+.kRecipe p {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.kRecipe .fine {
+  font-size: 0.79rem;
+}
+.kRecipe summary {
+  min-height: 44px;
+  line-height: 1.25;
+}
+.kTotals {
+  align-items: stretch;
+  margin: 14px 0 8px;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.kTotals div {
+  background: #ffe088;
+  color: #282211;
+  padding: 14px 10px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.kTotals span {
+  font-size: 0.8rem;
+}
+.kTotals strong {
+  font:
+    600 1.52rem/1.1 'Barlow Condensed',
+    sans-serif;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+}
+.kPlanned,
+.kSaved {
+  padding: 16px 0 6px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.kPlanned > div:first-child {
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 0.88rem;
+}
+.kPlanned h3,
+#kPlan h3,
+#kLog h3 {
+  margin: 7px 0 0;
+  font-size: 1.22rem;
+  line-height: 1.1;
+}
+.kPlanned .kOptions {
+  justify-content: flex-start;
+  gap: 2px;
+}
+.kPlanned .kWarn {
+  color: #ffb29e;
+}
+.kEstimate {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--accent);
+  font-weight: 600;
+}
+#kPlan label,
+#kHours label,
+#kLog label,
+#kFilters label[for='kLimit'] {
+  display: block;
+  margin-top: 14px;
+}
+#kDate .dateJump {
+  margin-top: 12px;
+}
+#sheetTitle {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 370px) {
+  .kChip {
+    padding: 0 8px;
+    font-size: 0.82rem;
+  }
+  .kToolbar {
+    gap: 4px;
+  }
+  .kHead {
+    gap: 5px;
+  }
+  .kHead p {
+    font-size: 0.78rem;
+  }
+  .kDayBtn {
+    padding-inline: 9px;
+  }
+  .kDays button {
+    font-size: 0.72rem;
+  }
+  .kDish img {
+    width: 37px;
+    height: 42px;
+  }
+  .kPrice {
+    max-width: 54px;
+  }
+  .kPlanned .kOptions button {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kHeart svg,
+  .kDays button,
+  .kChip,
+  .kDayBtn,
+  .kToday {
+    transition:
+      transform 0.14s,
+      background-color 0.14s;
+  }
+  .kHeart:active svg,
+  .kDays button:active,
+  .kChip:active,
+  .kDayBtn:active,
+  .kToday:active {
+    transform: scale(0.95);
+  }
+}
+
+#sampleBar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  background: #fff1c6;
+  color: #312a15;
+  font-size: 0.87rem;
+}
+#sampleBar button {
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+[hidden] {
+  display: none !important;
+}
+
+.pairFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pairFields input {
+  min-width: 0;
+  padding-inline: 6px;
+}
+.pairResult {
+  padding: 14px;
+  background: var(--panel);
+  margin: 12px 0;
+  border-radius: 16px;
+}
+.pairResult > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  color: var(--accent);
+}
+.pairMeal {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  margin-top: 8px;
+}
+.pairMeal small {
+  grid-column: 1/-1;
+}
+.pairMeal b {
+  font-variant-numeric: tabular-nums;
+}
+.pairMeal span {
+  font-weight: 600;
+  line-height: 1.13;
+}

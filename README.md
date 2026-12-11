@@ -1,24 +1,24 @@
 # DailyServing
 
-**[Dev Winter of Creativity 2026](https://devpost.com/software/dailyserving) · Software Development & Technology · v0.9.0**
+**[Dev Winter of Creativity 2026](https://devpost.com/software/dailyserving) · Software Development & Technology · v1.0.0**
 
 **I have $240 left and 20 days until finals end. Can I get the grilled cheese at Mudie’s and still afford dinner?**
 
 At Waterloo, a [meal plan](https://uwaterloo.ca/food-services/traditional-residence-meal-plans) lets students prepay for campus food. They pay with their student ID, the **WatCard**. DailyServing turns the remaining meal funds into a daily allowance, checks which kitchens are serving and estimates the charge for each dish. In this example, lunch uses $4 of a $12 day, leaving **$8 for dinner**.
 
-![DailyServing in Chrome showing a repeat order at Mudie’s, $10 across three purchases and nutrition recorded for one meal](releases/DailyServing-09.png)
+![DailyServing’s campus menu, Lemon Pepper Tofu ingredients and two scheduled meals](releases/DailyServing-menu.png)
 
-The three screens follow the same student in the Waterloo demo.
+## Try the two-meal planner
 
-- **Serving** brings back a favourite lunch when it fits today’s budget, service hours and food preferences. Switch from **For you** to **Lowest price** to compare.
-- **Spending** shows $10 across two $4 sandwiches and a $2 bagel. The student paid for the second sandwich and bagel out of pocket, so the meal balance is still $236.
-- **Nutrition** shows 195 kcal for the bagel and marks both sandwiches as missing data. A WatCard charge alone can’t tell you what was on the plate.
+Choose **Explore a sample day** at launch or in **My plan**. It opens a saved December 11, 2026 lunch service, even if campus is closed when you try it. The sample starts with $144 for 12 days. Your real profile stays separate and **Exit sample** discards your practice entries.
 
-## Try it
+- **Pick two meals automatically.** Tap **Plan my day → Find two meals**, set lunch and dinner times, and keep $3 aside. Compare combinations under $9, including an option to stay in the same building. Saved favourites rank first. Review the pair before adding both to your day.
+- **Build your own day.** Open **Menu** and search for **rev tofu**. Check the Hot Dish station at REVelation and enter $9.50 as an example posted price. Plan Lemon Pepper Tofu at 12:30 and Tomato Grilled Cheese at Mudie’s at 6 pm. Two estimated debits of $4.75 and $4 leave **$3.25** of the $12 allowance.
+- **Check the receipt.** Open **My day → Log receipt** and enter the amount you paid. Only a confirmed meal-fund deduction reduces the balance. The rest of the day stays planned.
 
-[Watch the original 2:43 demo](https://youtu.be/sqGxZkiH334) · [Download the captioned MP4](releases/DailyServing-demo.mp4?raw=true) · [Recreate the three screens above](DEMO.md#try-version-090)
+[Watch the updated narrated demo (MP4, 2:43)](releases/DailyServing-1.0-demo.mp4?raw=true) · [Try the full walkthrough](DEMO.md) · [Original video on YouTube](https://youtu.be/sqGxZkiH334)
 
-The video follows a lunch on Android and in the Chrome side panel. The current build adds personalized suggestions, a Nutrition tab and larger tap targets. **My plan** is now in the header.
+## Install
 
 | Platform | Open the demo |
 | --- | --- |
@@ -52,6 +52,10 @@ Students in traditional residences can choose Traditional A–C. Students living
 
 **For you** uses the last 30 days of dining history on this device. It ranks matching dish names first, then familiar restaurants, then lower estimated charges. Only priced dishes that fit the current allowance per purchase, food preferences and service schedule qualify. **Lowest price** sorts by estimated debit alone. A register name can suggest a familiar location, but only a dish name counts as a previous order.
 
+The **Menu** tab groups dishes by outlet and station. Search by ingredient, tap the heart to save a dish at a particular outlet, and open **Saved → Manage saved dishes** to see future listings on this device. Tap a building code for seven days of outlet hours. **All hours** lets you check a specific time in Waterloo. If a price is missing, the dish stays out of price-limited results. Individual stations can operate shorter hours than the outlet.
+
+The pilot includes 107 ingredient or allergen records from [Waterloo’s dish pages](https://uwaterloo.ca/food-services/daily-menu). These records are a snapshot. Some outlets only publish hours, and some daily specials have no recipe. Always confirm allergens and substitutions with staff. The app stores up to 14 recently fetched dated menus for offline use alongside its bundled data.
+
 On **Menu**, type `v1 tomato` to find the Tomato Grilled Cheese at Mudie’s when it’s offered. Search accepts dishes, stations, outlets and building names or codes. You can narrow the results by date and outlet, or use **Open now** to check what’s serving at this hour. Your saved food preferences still apply.
 
 On **Map**, search for **V1**, **Mudie’s** or a landmark such as **Ring Road**. Enlarge the map to see nearby buildings and paths. Select a dining building to see its outlets and hours, then open the menu. Choose a starting building such as **MKV** to see nearby meals. Suggestions use Waterloo’s current service hours, your food preferences and the amount available per purchase. Published-price dishes within budget appear first. Specials with unlisted prices show **Counter price**. Distances are straight-line estimates to buildings.
@@ -77,6 +81,8 @@ Open **Spending → Log a meal** to record what you ate, the date, the receipt a
 Choose **7 days**, **30 days** or **Entire term** to filter the chart, restaurant rankings and searchable purchase history together. Compare which restaurant you bought from most often with where you spent the most. Recognizable campus terminal names are grouped by outlet, including branches when Waterloo supplies a building code. Food Services terminals and logged meals count toward dining. Other purchases remain visible in total spending. Tap a purchase to correct the restaurant or its dining classification.
 
 The WatCard history screen lists the register and charge amount. You can add a dish from your receipt to see it in **Most-ordered dishes**. A term covers the four calendar months of your selected Waterloo term, including move-in meals, through today or term end. [Waterloo’s academic terms](https://ucalendar.uwaterloo.ca/2223/PDFS/uw.pdf#page=6) · [Campus dining locations](https://uwaterloo.ca/food-services/locations-and-hours)
+
+![Serving suggestions, spending and nutrition coverage for three example purchases](releases/DailyServing-09.png)
 
 ## Nutrition
 

@@ -1,10 +1,10 @@
-# Install DailyServing 0.9.0
+# Install DailyServing 1.0.0
 
-[Chrome ZIP](releases/DailyServing-Chrome.zip?raw=true) · [Android demo APK](releases/DailyServing-debug.apk?raw=true) · [iOS source](ios/) · [Guest walkthrough](DEMO.md#try-version-090)
+[Chrome ZIP](releases/DailyServing-Chrome.zip?raw=true) · [Android demo APK](releases/DailyServing-debug.apk?raw=true) · [iOS source](ios/) · [Guest walkthrough](DEMO.md#try-the-sample-day)
 
 The Android app, iOS project and Chrome side panel share the planner in `www/`. Each installation stores the balance, meal history, preferences and optional nutrition values locally. Receipts you enter on one device stay on that device.
 
-To check that you have the current interface, finish Waterloo setup and look for **My plan** in the header and **Nutrition** beside **Spending**. You can test the budget, repeat orders and nutrition without a Waterloo account. If **For you** has no suggestions, check the selected date, service hours and remaining allowance. The guest walkthrough works even when kitchens are closed.
+In version 1.0, choose **Explore a sample day** at startup or under **My plan**. Sample edits exist only in memory. Exiting or reloading restores the regular profile. The live planner uses Waterloo time. You can test the budget, repeat orders and nutrition without a Waterloo account. If **For you** has no suggestions, check the selected date, service hours and remaining allowance. The guest walkthrough works even when kitchens are closed.
 
 ## Android
 
@@ -43,3 +43,11 @@ Date,Merchant,Amount,Fund,Type
 2026-12-02,Mudie's,4.00,Meal Plan,Purchase
 2026-12-02,Campus shop,6.50,Flex,Purchase
 ```
+
+## Release checks
+
+Run **npm test** for the Node test suite. After **npm run extension**, run **node scripts/test-kitchen.cjs** in a development environment with Playwright, Chromium and WebKit installed. The smoke test uses a temporary profile, a fixed clock and offline data. It checks the two-meal flow, receipt reconciliation, saved dishes, service times, sample isolation and narrow layouts.
+
+Run **node scripts/refresh-recipes.mjs** after refreshing the dated snapshot. The script extracts ingredient and Contains fields from official UW recipe links. Review the output before packaging. The sample and its tests depend on the December 11 menu, so retain that day when rotating the offline snapshot.
+
+These files are for direct testing. The Android APK is debug-signed, Chrome loads unpacked, and an iOS device build needs a signing team. Store publication, physical-device sign-in and production signing remain separate release steps.

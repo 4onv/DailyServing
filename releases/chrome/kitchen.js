@@ -32,6 +32,18 @@ import {
 } from './menu-engine.js';
 import { waterloo, mealFundDebit } from './waterloo.js';
 import { money, parseMoney } from './planner.js';
+import {
+  replacements,
+  replaceMeal,
+  weekAhead,
+  copyPreview,
+  copyDay,
+  oneMeal,
+  addOne,
+} from './week.js';
+import { swapsView, weekView, repeatView, singleView, singleResults } from './week-view.js';
+import { forecastForm, updateForecast } from './forecast.js';
+import { classBreaks } from './break-controller.js';
 
 export function kitchen(api) {
   const $ = (id) => document.getElementById(id);
@@ -42,13 +54,33 @@ export function kitchen(api) {
   let draft;
   let finishing;
   let comparison;
-  function pairContext(profile) {
+  let swapping;
+  let repeats;
+  let single;
+  const breaks = classBreaks(api, pairContext, save, showDay);
+  function refreshSingle() {
+    single = null;
+    const options = {
+      time: $('singleTime').value,
+      reserve: parseMoney($('singleReserve').value || '0'),
+    };
+    const holder = $('singleResults');
+    $('kitchenError').textContent = '';
+    try {
+      const choices = oneMeal(pairContext(api.state()), options.time, options.reserve);
+      single = { options, choices };
+      holder.innerHTML = singleResults(choices, api.photo);
+    } catch (err) {
+      holder.textContent = err.message;
+    }
+  }
+  function pairContext(profile, date = sheetDay) {
     return {
       profile,
       plan: waterloo.plans.find((plan) => plan.id === profile.plan),
-      date: sheetDay,
-      items: available(sheetDay),
-      allowance: api.allowanceFor(profile, sheetDay),
+      date,
+      items: available(date),
+      allowance: api.allowanceFor(profile, date),
     };
   }
   function compare(event) {
@@ -116,6 +148,7 @@ export function kitchen(api) {
     });
   }
   function showDay(date) {
+    swapping = repeats = null;
     sheetDay = date;
     const profile = api.state();
     rowList = plansFor(profile, date);
@@ -184,12 +217,65 @@ export function kitchen(api) {
     api.visit(date, venue, query);
   }
   function save(control, change, done) {
+    // Retain only the affected day's plans, never roll back receipts or balances.
+    let undo;
     api.save(
       control,
-      change,
+      (current) => {
+        const next = change(current);
+        if (next.tray !== current.tray && current.entries === next.entries) {
+          const touched =
+            (next.tray || []).find((r) => !(current.tray || []).includes(r)) ||
+            (current.tray || []).find((r) => !(next.tray || []).includes(r));
+          if (touched) {
+            const date = touched.date;
+            undo = {
+              date,
+              term: current.term,
+              plan: current.plan,
+              before: plansFor(current, date),
+              after: plansFor(next, date),
+            };
+          }
+        }
+        return next;
+      },
       () => {
         api.render();
         done();
+        if (
+          undo &&
+          $('sheet').open &&
+          sheetDay === undo.date &&
+          $('sheetBody').querySelector('.weekNav')
+        ) {
+          const button = document.createElement('button');
+          button.className = 'textBtn undoPlan';
+          button.textContent = 'Undo plan change';
+          button.onclick = () =>
+            api.save(
+              button,
+              (p) => {
+                if (
+                  p.term !== undo.term ||
+                  p.plan !== undo.plan ||
+                  undo.date < api.receiptDate() ||
+                  JSON.stringify(plansFor(p, undo.date)) !== JSON.stringify(undo.after)
+                )
+                  throw Error('The plan changed. Reopen your day to review it.');
+                const other = (p.tray || []).filter(
+                  (r) => r.date !== undo.date || r.term !== p.term,
+                );
+                return { ...p, tray: [...other, ...undo.before] };
+              },
+              () => {
+                api.render();
+                showDay(undo.date);
+              },
+              $('kitchenError'),
+            );
+          $('sheetBody').querySelector('.kContext').append(button);
+        }
       },
       $('sheet').open ? $('kitchenError') : null,
     );
@@ -197,6 +283,64 @@ export function kitchen(api) {
 
   function click(node) {
     const d = node.dataset;
+    if (d.breakReplan != null) return breaks.replan(rowList[Number(d.breakReplan)]);
+    if (d.breakTimeline != null) return breaks.review(rowList[Number(d.breakTimeline)]);
+    if (Object.keys(d).some((key) => key.startsWith('break'))) return breaks.click(node);
+    if (d.single !== undefined && single) {
+      const { options, choices } = single;
+      const choice = choices[Number(d.single)];
+      const date = sheetDay;
+      save(
+        node,
+        (p) => addOne(pairContext(p, date), options, choice, api.id(), api.receiptDate()),
+        () => showDay(date),
+      );
+      return;
+    }
+    if (d.alternate && repeats) {
+      const option = repeats.find((r) => r.date === d.alternate)?.alternative;
+      if (!option) return;
+      sheetDay = d.alternate;
+      showPairs(option);
+      return;
+    }
+    if (d.swap !== undefined) {
+      const row = rowList[Number(d.swap)];
+      const context = pairContext(api.state());
+      const choices = replacements(context, row);
+      swapping = { row, choices };
+      api.sheet(
+        'Swap a meal',
+        swapsView(
+          row,
+          choices,
+          api.photo,
+          rowList.some((r) => r.id !== row.id && r.cents == null),
+        ),
+      );
+      return;
+    }
+    if (d.replace !== undefined && swapping) {
+      const { row, choices } = swapping;
+      const choice = choices[Number(d.replace)];
+      save(
+        node,
+        (p) => replaceMeal(pairContext(p, row.date), row, choice, api.receiptDate()),
+        () => showDay(row.date),
+      );
+      return;
+    }
+    if (d.repeatDate && repeats) {
+      const { date, preview } = repeats.find((day) => day.date === d.repeatDate);
+      const source = rowList;
+      const ids = source.map(() => api.id());
+      save(
+        node,
+        (p) => copyDay(pairContext(p, date), source, preview, ids, api.receiptDate()),
+        () => showDay(date),
+      );
+      return;
+    }
     if (d.pair !== undefined && comparison) {
       const { options, result } = comparison;
       const choice = result.choices[Number(d.pair)];
@@ -225,7 +369,7 @@ export function kitchen(api) {
       showDay(d.trayDay);
       return;
     }
-    if (d.outlet) {
+    if (d.outlet && node.closest('.kGroupHead')) {
       const outlet = campusVenue(d.outlet);
       api.sheet(outlet.name, outletView(outlet, api.date()));
       return;
@@ -270,16 +414,66 @@ export function kitchen(api) {
       return;
     }
     switch (d.kitchen) {
+      case 'forecast': {
+        if (!$('sheet').open) sheetDay = api.date();
+        const days = api.budget();
+        const profile = api.state();
+        api.sheet('Term forecast', forecastForm(profile, days, api.today()));
+        const form = $('forecastForm');
+        if (form) {
+          form.onsubmit = (event) => event.preventDefault();
+          form.oninput = () => updateForecast(form, profile.balance, days);
+          updateForecast(form, profile.balance, days);
+        }
+        break;
+      }
+      case 'single': {
+        const time = rowList.some((r) => r.time < '16:00') ? '18:00' : '12:30';
+        api.sheet('Find one meal', singleView(sheetDay, time));
+        $('singleForm').onsubmit = (event) => event.preventDefault();
+        $('singleForm').oninput = refreshSingle;
+        refreshSingle();
+        break;
+      }
+      case 'week': {
+        if (!$('sheet').open) sheetDay = api.date();
+        const days = weekAhead(api.state(), sheetDay, api.budget(), available);
+        api.sheet('Week ahead', weekView(days));
+        break;
+      }
+      case 'repeat': {
+        const profile = api.state();
+        const term = waterloo.terms.find((t) => t.id === profile.term);
+        repeats = [];
+        for (let i = 1; i <= 7; i++) {
+          const date = addDays(sheetDay, i);
+          if (date > term.end) break;
+          const context = pairContext(profile, date);
+          const preview = copyPreview(context, rowList);
+          const entry = { date, preview };
+          if (
+            preview.reason &&
+            !rowList.some((r) => r.classBreak) &&
+            rowList.length === 2 &&
+            rowList[0].time < rowList[1].time &&
+            context.allowance > 0 &&
+            !plansFor(profile, date).length
+          ) {
+            const options = {
+              first: rowList[0].time,
+              second: rowList[1].time,
+              reserve: 0,
+              sameBuilding: false,
+            };
+            if (pairOptions(context, options).choices.length) entry.alternative = options;
+          }
+          repeats.push(entry);
+        }
+        api.sheet('Repeat this day', repeatView(rowList, repeats));
+        break;
+      }
       case 'pairs': {
-        comparison = null;
-        api.sheet('Find two meals', pairForm(sheetDay));
-        const form = $('pairForm');
-        form.onsubmit = compare;
-        form.oninput = () => {
-          comparison = null;
-          $('pairResults').innerHTML = '';
-          $('kitchenError').textContent = '';
-        };
+        showPairs();
         break;
       }
       case 'returnDay':
@@ -324,6 +518,22 @@ export function kitchen(api) {
         break;
     }
   }
+  function showPairs(options) {
+    comparison = null;
+    api.sheet('Find two meals', pairForm(sheetDay));
+    const form = $('pairForm');
+    form.onsubmit = compare;
+    form.oninput = () => {
+      comparison = null;
+      $('pairResults').innerHTML = '';
+      $('kitchenError').textContent = '';
+    };
+    if (options) {
+      form.elements.first.value = options.first;
+      form.elements.second.value = options.second;
+      form.requestSubmit();
+    }
+  }
   document.addEventListener('click', (event) => {
     const node = event.target.closest('button');
     if (node) click(node);
@@ -356,7 +566,9 @@ export function kitchen(api) {
         control,
         (p) => {
           const today = api.receiptDate();
-          const item = available(args.date).find((row) => itemKey(row) === itemKey(args.item));
+          const item = available(args.date).find(
+            (row) => itemKey(row) === itemKey(args.item),
+          );
           if (!item) throw Error('The listing changed. Check the menu again.');
           const row = proposedMeal({ ...args, item, profile: p, today });
           return savePlan(p, row, today, args.previous);

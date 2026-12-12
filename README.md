@@ -6,6 +6,20 @@
 
 At Waterloo, a [meal plan](https://uwaterloo.ca/food-services/traditional-residence-meal-plans) lets students prepay for campus food. They pay with their student ID, the **WatCard**. DailyServing turns the remaining meal funds into a daily allowance, checks which kitchens are serving and estimates the charge for each dish. In this example, lunch uses $4 of a $12 day, leaving **$8 for dinner**.
 
+[Watch the narrated film (2:56)](releases/DailyServing-Showcase.mp4?raw=true) · [English captions](releases/DailyServing-Showcase.srt) · [Try the walkthrough](DEMO.md)
+
+![Between Classes shows a $3.50 lunch and an estimated arrival 13 minutes before class.](releases/DailyServing-Between-Classes.png)
+
+## Can I eat between classes?
+
+Open **Explore a sample day → Between classes**. Leave Mathematics & Computer (MC) at 12:30 pm. Your next class starts at the Davis Centre (DC) at 1:05 pm. Set aside $4 and tap **Find food on the way**.
+
+The sample finds a **$3.50 falafel salad at Shawarma Hub** in the Student Life Centre. It estimates two minutes to the counter, five to order, ten to eat and five to reach DC. You arrive at 12:52 pm with $8.50 of the day's allowance unplanned.
+
+- Change your walking pace, queue, eating time and early arrival target. Sort by walking time, price or saved dishes. When your budget is too tight, the planner shows the gap before offering to lower your reserve.
+- Save the break on this device, compare the next seven days or add a meal to **My day**. **Replan** lets you review a replacement before changing your schedule. A plan never charges your WatCard.
+- The [planner](www/break-planner.js) checks published outlet hours through the queue and uses eligible dishes with listed prices. Walks use 1.3 times the straight-line distance between building centres and a pace of 60, 75 or 90 metres per minute. These estimates omit entrances, construction, stairs and live line lengths. [Map credits](MAP-DATA.md)
+
 ![DailyServing’s campus menu, Lemon Pepper Tofu ingredients and two scheduled meals](releases/DailyServing-menu.png)
 
 ## Try the two-meal planner
@@ -16,7 +30,18 @@ Choose **Explore a sample day** at launch or in **My plan**. It opens a saved De
 - **Build your own day.** Open **Menu** and search for **rev tofu**. Check the Hot Dish station at REVelation and enter $9.50 as an example posted price. Plan Lemon Pepper Tofu at 12:30 and Tomato Grilled Cheese at Mudie’s at 6 pm. Two estimated debits of $4.75 and $4 leave **$3.25** of the $12 allowance.
 - **Check the receipt.** Open **My day → Log receipt** and enter the amount you paid. Only a confirmed meal-fund deduction reduces the balance. The rest of the day stays planned.
 
-[Watch the updated narrated demo (MP4, 2:43)](releases/DailyServing-1.0-demo.mp4?raw=true) · [Try the full walkthrough](DEMO.md) · [Original video on YouTube](https://youtu.be/sqGxZkiH334)
+## Try a change of plans
+
+Start with **Explore a sample day**. In **Plan my day**, find two meals at 12:30 and 18:00 with $3 kept aside. Add the $7 breakfast bagel and falafel salad pair.
+
+1. **Swap lunch.** Choose Dill Slaw Fries instead of the bagel. The extra 50¢ leaves $4.50 after both meals. **Undo plan change** restores the last edit while the day is open.
+2. **Repeat this day.** Monday can take the same meals. Saturday has different listings. Use **See other pairs** to compare alternatives at the same times. Confirm a pair to save it. Plans never overwrite a populated day.
+3. **Week ahead** shows the next seven calendar days or the rest of the term, whichever is shorter. Check each allowance and tap a day to edit. Use **Find one meal** to fill a gap without repeating a planned dish.
+4. **Term forecast** previews a spending pace without changing your balance. With $144 left, $7.50 planned today and $10 in reserve, spending $13 on each of the next 11 dining days leaves a $16.50 shortfall. Try $11.50 a day to keep the full $10 reserve through December 22.
+
+Forecasts use the remaining balance and dining days. The daily scenario includes all later meals. Listings can change, and the kitchen can confirm availability.
+
+The film uses Quinn’s voice recordings over animated app captures and an original instrumental score. Codex helped assemble the motion graphics, mix and captions. [Original video on YouTube](https://youtu.be/sqGxZkiH334)
 
 ## Install
 

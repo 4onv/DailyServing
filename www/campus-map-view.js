@@ -286,6 +286,11 @@ export function mountCampusMap(data, handlers) {
   if(find('mapClear')) find('mapClear').onclick=()=>{resetCamera=true; callbacks.onClearLocation?.();};
   search.oninput=()=>{query=search.value;searchFocus=true;searchResults();};
   search.onfocus=()=>{searchFocus=true;searchResults();};
+  // WebKit blurs the input before click and gives buttons no focus target.
+  // Keep the result mounted until its click handler selects the building.
+  find('mapSearchResults').onmousedown=event=>{
+    if (event.button===0 && event.target.closest('button')) event.preventDefault();
+  };
   root.onfocusout=event=>{
     if (!event.relatedTarget?.closest('.mapSearch')) {searchFocus=false;searchResults();}
   };

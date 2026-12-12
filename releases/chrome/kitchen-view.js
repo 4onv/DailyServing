@@ -215,7 +215,8 @@ export function recipeView(item, next, canPlan, planned = false) {
 }
 
 export function libraryView(items, dates) {
-  if (!items.length) return '<p>Tap a heart in Menu to save a dish and its location here.</p>';
+  if (!items.length)
+    return '<p>Tap a heart in Menu to save a dish and its location here.</p>';
   return `<p class="fine">Dates from the menus on this device. Tap a date to browse that outlet.</p>${items
     .map(
       (item, i) => `<section class="kSaved"><strong>${esc(item.name)}</strong>
@@ -229,7 +230,18 @@ export function libraryView(items, dates) {
 export function dayButton(profile, date, allowance) {
   const rows = plansFor(profile, date);
   const { total, missing } = planSummary(rows, allowance);
-  return `<button class="kToday" data-kitchen="tray">${icon('calendar')}<span>${rows.length ? 'My day · ' + rows.length + ' planned' : 'Plan my day'}</span><b>${rows.length ? money(total) + (missing ? ' + ?' : '') : 'Browse meals'}</b>${icon('right', 16)}</button>`;
+  const left = allowance - total;
+  const summary = missing
+    ? 'Check prices'
+    : left < 0
+      ? money(-left) + ' over'
+      : money(left) + ' free';
+  return `<button class="kToday" data-kitchen="tray">${icon('calendar')}<span>${rows.length ? 'My day · ' + rows.length + ' planned' : 'Plan my day'}</span><b>${rows.length ? summary : 'Browse meals'}</b>${icon('right', 16)}</button>
+    <button class="cbEntry" data-break="open">${icon('clock', 18)}<span>Between classes</span>${icon('right', 16)}</button>
+    <div class="weekShortcuts">
+      <button class="textBtn" data-kitchen="week">${icon('calendar', 16)} Week ahead</button>
+      <button class="textBtn" data-kitchen="forecast">Term forecast ${icon('right', 16)}</button>
+    </div>`;
 }
 
 export function trayView({ profile, date, today, available, allowance }) {
@@ -254,6 +266,7 @@ export function trayView({ profile, date, today, available, allowance }) {
       <div><span>${missing ? 'Before missing prices' : 'After planned meals'}</span><strong>${left}</strong></div>
     </section>
     <p class="fine">${missing ? missing + ' missing ' + (missing === 1 ? 'price. ' : 'prices. ') : ''}Planning leaves your balance unchanged. Log each receipt once.</p>
+    <div class="weekNav">${control('week', 'Week ahead', 'secondary')}${rows.length ? control('repeat', 'Repeat this day', 'secondary') : ''}</div>
     ${rows
       .map((row, i) => {
         const warning = checkSlot(row, profile, available);
@@ -261,15 +274,26 @@ export function trayView({ profile, date, today, available, allowance }) {
         <div><span>${timeText(row.time)}</span><b>${row.cents === null ? 'At counter' : money(row.cents) + (row.entered ? ' · yours' : ' est.')}</b></div>
         <h3>${esc(row.name)}</h3><p>${esc([campusVenue(row.venueId)?.name, row.station].filter(Boolean).join(' · '))}</p>
         ${warning ? `<p class="kWarn">${esc(warning)} · Check with the outlet</p>` : ''}
+        ${row.classBreak ? `<button class="textBtn" data-break-timeline="${i}">View class timeline</button>` : ''}
         <div class="kOptions">
         ${row.date === today ? `<button class="kDayBtn" data-finish="${i}">Log receipt</button>` : ''}
-        ${!warning ? `<button class="textBtn" data-adjust="${i}">Edit</button>` : ''}
+        ${
+          row.classBreak
+            ? `<button class="textBtn" data-break-replan="${i}">Replan</button>`
+            : !warning
+              ? `<button class="textBtn" data-adjust="${i}">Edit</button>`
+              : ''
+        }
+        ${allowance != null && !row.classBreak ? `<button class="textBtn" data-swap="${i}">Swap</button>` : ''}
         <button class="textBtn" data-drop="${i}">Remove</button></div>
       </section>`;
       })
       .join('')}
     ${!rows.length ? '<p>Choose a dish in Menu and tap <b>Plan this meal</b> to add it here.</p>' : ''}
-    ${errorLine}${!rows.length && allowance > 0 ? control('pairs', 'Find two meals', 'primary spaced') : ''}${control('browse', 'Browse this day’s menu', 'secondary spaced')}
+    ${errorLine}
+    ${allowance > 0 ? `<div class="weekNav">${control('single', 'Find one meal', 'secondary')}${!rows.length ? control('pairs', 'Find two meals', 'primary') : ''}</div>` : ''}
+    ${control('browse', 'Browse this day’s menu', 'secondary spaced')}
+    ${control('forecast', 'What if I spend more?', 'textBtn spaced')}
     ${upcoming.length ? `<h3>Other planned days</h3><div class="kOptions">${upcoming.map((day) => `<button class="dateJump" data-tray-day="${day}">${shortDate(day)}</button>`).join('')}</div>` : ''}`;
 }
 

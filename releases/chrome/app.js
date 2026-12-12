@@ -235,6 +235,7 @@ function todayView() {
     <p class="note">On an active ${safe(plan(state.plan).name)} plan, meal funds cover half the eligible food price.</p>`;
 }
 const dining=kitchen({
+  sample:()=>sampleDay,
   allowanceFor(p,date){
     const active=terms.find(t=>t.id===p.term);
     const dates=diningDays(active,today,p);

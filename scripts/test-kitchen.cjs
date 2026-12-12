@@ -43,14 +43,17 @@ async function run(width, web) {
         reducedMotion: 'reduce',
       });
     } else {
-      b = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(temp, 'daily10-')), {
-        headless: true,
-        args: ['--disable-extensions-except=' + ext, '--load-extension=' + ext],
-        channel: 'chromium',
-        viewport: { width, height: 810 },
-        deviceScaleFactor: 2,
-        reducedMotion: 'reduce',
-      });
+      b = await chromium.launchPersistentContext(
+        fs.mkdtempSync(path.join(temp, 'daily10-')),
+        {
+          headless: true,
+          args: ['--disable-extensions-except=' + ext, '--load-extension=' + ext],
+          channel: 'chromium',
+          viewport: { width, height: 810 },
+          deviceScaleFactor: 2,
+          reducedMotion: 'reduce',
+        },
+      );
       const worker = b.serviceWorkers()[0] || (await b.waitForEvent('serviceworker'));
       href = new URL('index.html', worker.url()).href;
       p = await b.newPage();
@@ -88,7 +91,13 @@ async function run(width, web) {
     await p.goto(href);
     const click = async (s) => p.locator(s).first().click();
     const act = (a) => click('[data-act="' + a + '"]');
-    const k = (a) => click('[data-kitchen="' + a + '"]');
+    const k = async (a) => {
+      const selector = '[data-kitchen="' + a + '"]';
+      await click(
+        ((await p.locator('dialog[open] ' + selector).count()) ? 'dialog[open] ' : '') +
+          selector,
+      );
+    };
     const fill = (s, v) => p.locator(s).fill(v);
     const btn = (t) => p.getByRole('button', { name: t, exact: true }).first().click();
     await act('demo');
@@ -97,6 +106,94 @@ async function run(width, web) {
     await fill('#balance', '144');
     await btn('See my daily serving');
     await snap('home');
+    const gap = (action) => click('[data-break="' + action + '"]');
+    const field = (name) => '#breakForm [name="' + name + '"]';
+    const submitBreak = () => click('#breakForm .primary');
+    await gap('open');
+    await snap('classForm');
+    await fill(field('end'), '12:20');
+    await submitBreak();
+    await p.getByText(/next class must start later/).waitFor();
+    await fill(field('end'), '12:45');
+    await submitBreak();
+    await p.getByText(/closest fit needs/).waitFor();
+    await gap('edit');
+    await fill(field('end'), '13:05');
+    await gap('reverse');
+    assert.equal(await p.locator(field('from')).inputValue(), 'DC');
+    await gap('reverse');
+    await fill(field('reserve'), '10');
+    await submitBreak();
+    await snap('classTight');
+    await gap('reduce');
+    assert.equal(await p.locator('[data-break-choice]').count(), 1);
+    await gap('edit');
+    await fill(field('reserve'), '4');
+    await gap('save');
+    await fill('#saveBreakForm [name="name"]', 'Algorithms <lunch>');
+    await click('#saveBreakForm .primary');
+    await p.getByText('Algorithms <lunch>', { exact: true }).waitFor();
+    await p.reload();
+    await gap('open');
+    await gap('library');
+    await click('[data-break-load]');
+    assert.equal(await p.locator(field('reserve')).inputValue(), '4.00');
+    await submitBreak();
+    await click('[data-break-sort="price"]');
+    await snap('classResults');
+    await gap('week');
+    await snap('classWeek');
+    assert.equal(await p.locator('[data-break-date]').count(), 7);
+    await click('[data-break-date="2026-12-11"]');
+    await p.locator('[data-break-choice="0"]').press('Enter');
+    await p.getByText('13 min before class').waitFor();
+    await snap('itinerary');
+    await gap('add');
+    await p.getByText('$8.50 left', { exact: true }).first().waitFor();
+    await p.reload();
+    await k('tray');
+    await click('[data-break-timeline]');
+    await p.getByText('13 min before class').waitFor();
+    await k('returnDay');
+    await click('[data-break-replan]');
+    await fill(field('end'), '12:45');
+    await submitBreak();
+    await gap('day');
+    assert.equal(await p.locator('.kPlanned').count(), 1);
+    await click('[data-break-replan]');
+    await submitBreak();
+    await click('[data-break-choice="1"]');
+    await gap('add');
+    assert.equal(await p.locator('.kPlanned').count(), 1);
+    assert.match(await p.locator('.kPlanned').innerText(), /Dill Slaw Fries/);
+    await click('.undoPlan');
+    assert.match(await p.locator('.kPlanned').innerText(), /Fattoush/);
+    await k('repeat');
+    await click('[data-repeat-date="2026-12-14"]');
+    await p.locator('[data-break-timeline]').waitFor();
+    await click('.undoPlan');
+    await click('[data-tray-day="2026-12-11"]');
+    await click('[data-drop]');
+    await act('close');
+    await gap('open');
+    await gap('library');
+    await click('[data-break-remove]');
+    await click('[data-break-remove]');
+    await p.getByText(/No saved breaks yet/).waitFor();
+    await act('close');
+    await p.getByText('$144.00', { exact: true }).first().waitFor();
+    await act('map');
+    await fill('#campusMapSearch', 'Mudie');
+    await click('[data-map-result]');
+    assert.equal(
+      await p.locator('dialog[open]').count(),
+      0,
+      'Map result opened a menu sheet',
+    );
+    await click('#mapStartHere');
+    await p.locator('#mapOrigin').waitFor();
+    assert.equal(await p.locator('#mapOrigin').inputValue(), 'V1');
+    await snap('mapOrigin');
     await act('profile');
     await act('replay');
     await p.locator('#sampleBar').waitFor();
@@ -108,6 +205,57 @@ async function run(width, web) {
     await snap('pairs');
     await click('[data-pair]');
     assert.equal(await p.locator('.kPlanned').count(), 2);
+    await snap('firstPair');
+    await click('[data-swap="0"]');
+    await snap('swaps');
+    await click('[data-replace="0"]');
+    await p.getByText('$4.50 left', { exact: true }).first().waitFor();
+    assert.match(await p.locator('.kPlanned').first().innerText(), /Dill Slaw Fries/);
+    await k('repeat');
+    await snap('repeat');
+    await click('[data-alternate="2026-12-12"]');
+    await p.locator('.pairResult').first().waitFor();
+    assert.equal(await p.locator('#pairForm [name="first"]').inputValue(), '12:30');
+    await click('[data-pair]');
+    await click('[data-tray-day="2026-12-11"]');
+    await k('forecast');
+    await fill('#laterSpend', '13');
+    await fill('#reserveSpend', '10');
+    await snap('deficit');
+    await click('#safeSpend');
+    assert.equal(await p.locator('#laterSpend').inputValue(), '11.50');
+    await fill('#firstSpend', '900');
+    assert.equal(await p.locator('#safeSpend').count(), 0);
+    await fill('#firstSpend', '7.50');
+    await snap('covered');
+    await k('returnDay');
+    await k('single');
+    await fill('#singleTime', '03:00');
+    assert.equal(await p.locator('[data-single]').count(), 0);
+    await fill('#singleTime', '13:00');
+    await fill('#singleReserve', '0.50');
+    await snap('oneMeal');
+    await click('[data-single]');
+    assert.equal(await p.locator('.kPlanned').count(), 3);
+    await click('[data-drop="1"]');
+    await click('.undoPlan');
+    assert.equal(await p.locator('.kPlanned').count(), 3);
+    await click('[data-drop="1"]');
+    await k('repeat');
+    await click('[data-repeat-date="2026-12-14"]');
+    await p.locator('[data-tray-day="2026-12-11"]').waitFor();
+    assert.equal(await p.locator('.kPlanned').count(), 2);
+    await click('[data-tray-day="2026-12-11"]');
+    await k('repeat');
+    assert.ok(await p.locator('[data-repeat-date="2026-12-14"]').isDisabled());
+    await k('returnDay');
+    await k('week');
+    await snap('week');
+    await p.getByText('$22.50', { exact: true }).waitFor();
+    await click('[data-tray-day="2026-12-14"]');
+    await click('[data-swap="0"]');
+    await click('[data-replace="0"]');
+    await p.getByText('$5.00 left', { exact: true }).first().waitFor();
     await act('close');
     await click('#nav [data-act=menu]');
     await fill('#menuQuery', 'rev tofu');
@@ -141,8 +289,15 @@ async function run(width, web) {
     await btn('Save to my day');
     await p.getByText('$3.25 left', { exact: true }).waitFor();
     await snap('day');
+    await k('repeat');
+    assert.equal(await p.locator('[data-repeat-date]:enabled').count(), 0);
+    await k('returnDay');
+    await click('[data-swap="0"]');
+    await click('[data-replace="0"]');
+    await p.getByText('$4.50 left', { exact: true }).first().waitFor();
     await p.reload();
     await k('tray');
+    assert.match(await p.locator('.kPlanned').first().innerText(), /Breakfast Bagel/);
     await click('[data-finish="0"]');
     await fill('#kPaid', '4.50');
     await btn('Record and finish');
@@ -182,7 +337,7 @@ async function run(width, web) {
     await snap('hours');
     await click('[data-outlet-day]');
     await act('spending');
-    await p.getByText('Lemon Pepper Tofu', { exact: true }).first().waitFor();
+    await p.getByText('Breakfast Bagel', { exact: true }).first().waitFor();
     assert.deepEqual(out, []);
     console.log('PASS', width);
   } catch (e) {

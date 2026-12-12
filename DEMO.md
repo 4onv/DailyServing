@@ -1,6 +1,6 @@
 # DailyServing demo walkthrough
 
-Can a Waterloo student buy a grilled cheese for lunch and still have enough for dinner? Follow the same lunch decision on Android and in the Chrome side panel. [Watch the narrated demo (2:43)](releases/DailyServing-demo.mp4?raw=true)
+Can a Waterloo student buy a grilled cheese for lunch and still have enough for dinner? Follow the same lunch decision on Android and in the Chrome side panel. [Watch the narrated demo (2:56)](releases/DailyServing-Showcase.mp4?raw=true) · [Captions](releases/DailyServing-Showcase.srt)
 
 ## Elevator pitch
 
@@ -14,7 +14,17 @@ DailyServing turns your Waterloo meal plan balance into a daily budget and finds
 
 ## Try the sample day
 
-[Watch the updated narrated cut](releases/DailyServing-1.0-demo.mp4?raw=true). It keeps the original voice and music, with new screen captures of search, planning, logging and exam closures from 1:30 to 2:01. The other scenes show the earlier build. The video uses a December 3 example. To try the current app without relying on live service hours, use the separate December 11 sample below.
+The film starts with a December 3 example. At 1:31 it switches to the December 11 sample so you can reproduce the meal planner even when campus is closed. The Between Classes example at 2:21 starts with a fresh sample.
+
+### Test a 35-minute break
+
+1. Choose **Explore a sample day → Between classes**. Keep MC and DC as the buildings and leave the default 12:30–1:05 pm window.
+2. Enter $10 under **Keep aside** and tap **Find food on the way**. The $2 available is $1.50 short. Try keeping $8.50 aside to reveal the $3.50 option.
+3. Choose **Edit break**, set aside $4 and compare again. The two SLC choices leave an estimated 13 minutes before class. **Compare days** shows why the same settings fail on the weekend.
+4. Select Friday and the falafel salad. Check both walks and the queue before adding the meal. Your $144 balance stays untouched. Use **View class timeline** to reopen the plan or **Replan** to change it.
+5. Exit the sample and start it again before testing the menu below. The planner discards practice purchases and saved breaks on exit.
+
+### Try a specific menu item
 
 1. Choose **Explore a sample day** at startup or in **My plan**. It opens at 12:15 pm Waterloo time with a $12 allowance.
 2. Open **Menu**, search **rev tofu**, save Lemon Pepper Tofu with the heart and open it. Waterloo lists soy and sulphites. Ask staff about allergies and current recipes.

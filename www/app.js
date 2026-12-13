@@ -2,7 +2,8 @@ import { kitchen } from './kitchen.js';
 import { cachedMenu, cacheMenu } from './menu-cache.js';
 import { schools, schoolDirectorySource } from './schools.js';
 import { waterloo, fetchDailyMenu, venueService, isItemOffered, refreshWaterlooSchedule, mealFundDebit } from './waterloo.js';
-import { matchesFoodPreferences, campusClock, campusDate, dateLabel, diningDays, allocate, money, parseMoney } from './planner.js';
+import { matchesFoodPreferences, campusClock, campusDate, dateLabel, money, parseMoney } from './planner.js';
+import { diningBudget, calendarModel, reservedFunds, calendarSettings, todayTarget } from './dining-calendar.js';
 import { campusBuildings, venueBuildingCodes, campusBounds } from './campus-data.js';
 import { nearbyMeals, campusFix, hasMobileLocation } from './campus-nearby.js';
 import { campusMapView, mountCampusMap, unmountCampusMap } from './campus-map-view.js';
@@ -65,11 +66,8 @@ const attempted=new Map();
 const term=()=>terms.find(t=>t.id===state.term)||defaultTerm();
 const plan=(id=selectedPlan)=>waterloo.plans.find(p=>p.id===id)||waterloo.plans[0];
 const venue=id=>waterloo.venues.find(v=>v.id===id);
-const days=()=>diningDays(term(),today,state);
 function budget() {
-  const d=days();
-  const spent=d[0]===today?daySpending(state,today,'watcard').cents:0;
-  return allocate(state.balance,d,spent);
+  return diningBudget(state,today);
 }
 function toast(message) {
   $('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3400);
@@ -204,7 +202,7 @@ function pickReason({orders,visits}) {
   return '';
 }
 function daysRing(remaining) {
-  const total=diningDays(term(),term().start,state).length;
+  const total=calendarModel(state,term().start).filter(row=>row.weight).length;
   const percent=total ? Math.round(remaining/total*100) : 0;
   return `<div class="daysRing" title="${remaining} of ${total} dining days left">
     <svg viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="45" r="40" class="track"/><circle cx="45" cy="45" r="40" pathLength="100" stroke-dasharray="${percent} 100" class="arc"/></svg>
@@ -212,7 +210,7 @@ function daysRing(remaining) {
 }
 function todayView() {
   const b=budget();
-  if (!b.length) return `<h1>Dining plan</h1>${note(today>term().end?'This term has ended. Pick a new term to plan your next meal.':'No dining days remain with these settings.')}<div class="metric"><div>Meal balance</div><div class="value">${money(state.balance)}</div></div>${button('edit','Update plan','primary spaced')}`;
+  if (!b.length) return `<h1>Dining plan</h1>${note(today>term().end?'This term has ended. Pick a new term to plan your next meal.':'No dining days remain with these settings.')}<div class="metric"><div>Meal balance</div><div class="value">${money(state.balance)}</div></div>${today<=term().end?'<button data-hub="calendar" class="secondary spaced">Dining calendar</button>':''}${button('edit','Update plan','primary spaced')}`;
   const alloc=selectedAllocation(), day=alloc.date;
   const logged=daySpending(state,day,'watcard');
   const purchases=Math.max(0,state.meals-logged.count);
@@ -224,6 +222,7 @@ function todayView() {
     <select id="viewDay" aria-label="Daily allocation date">${b.map(d=>`<option value="${d.date}" ${d.date===day?'selected':''}>${dateLabel(d.date,{weekday:'short',month:'short',day:'numeric'})} · ${money(d.cents)}</option>`).join('')}</select></div></div>
     <section class="budgetPanel"><div class="metric"><div><span>${day===today && logged.cents?'Left to spend today':'Daily allowance'}</span><div class="value">${money(alloc.cents)}</div></div>${daysRing(b.length)}</div>
     <div class="two"><div><small>WatCard balance</small><b>${money(state.balance)}</b></div><div><small>Plan through</small><b>${dateLabel(term().end)}</b></div></div></section>
+    ${reservedFunds(state,today)?`<button class="textBtn" data-hub="calendar">${money(reservedFunds(state,today))} set aside until ${dateLabel(calendarSettings(state).hold.until)}</button>`:''}
     ${dining.dayButton(day)}
     <div class="section"><div><h2>Meal suggestions</h2><p class="fine">${purchases?`${money(cap)} per purchase · ${purchases} left for the day`:'Daily purchases recorded'}</p></div>${button('menu','Full menu','textBtn')}</div>
     ${ideas.length?`<div class="pickModes" role="group" aria-label="Sort meal suggestions">
@@ -237,10 +236,7 @@ function todayView() {
 const dining=kitchen({
   sample:()=>sampleDay,
   allowanceFor(p,date){
-    const active=terms.find(t=>t.id===p.term);
-    const dates=diningDays(active,today,p);
-    const spent=dates[0]===today?daySpending(p,today,'watcard').cents:0;
-    return allocate(p.balance,dates,spent).find(d=>d.date===date)?.cents;
+    return diningBudget(p,today).find(d=>d.date===date)?.cents;
   },
   state:()=>state, today:()=>today, clock:()=>clock, date:menuDate, budget, cards,
   plan:()=>plan(state.plan), venue:()=>venueFilter, query:()=>menuQuery,
@@ -258,7 +254,10 @@ function profile() {
   return `<div class="setupHeading"><h1>My plan</h1><p>${safe(plan(state.plan).name)} · ${safe(term().name)}</p></div>
     <div class="lightBox profileBalance"><span>WatCard balance</span><b>${money(state.balance)}</b>${button('edit','Edit plan or balance','textBtn')}</div>
     <button type="button" data-act="accounts" class="fieldBtn" ${sampleDay?'hidden':''}>${icon('card')}<span>WatCard account</span>${icon('right',16)}</button>
-    <div class="section"><h2>Dining days</h2></div>${setting('weekends','Exclude weekends')}${setting('holidays','Exclude university holidays')}
+    <div class="section"><h2>Dining days</h2></div>
+    <button class="fieldBtn" data-hub="calendar">${icon('calendar')}<span>Dining calendar</span>${icon('right',16)}</button>
+    ${setting('weekends','Exclude weekends')}${setting('holidays','Exclude university holidays')}
+    ${Object.keys(calendarSettings(state).dates).length?'<p class="fine">Individual calendar choices override these settings.</p>':''}
     <div class="formGroup"><label for="meals">Purchases per dining day</label><select id="meals">${[1,2,3,4].map(n=>`<option ${n===state.meals?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="section"><h2>Food preferences</h2></div>${setting('vegan','Vegan picks')}${setting('vegetarian','Vegetarian picks')}${setting('mild','Avoid spicy dishes')}
     <p class="fine">Vegan picks use Waterloo’s vegan menu label. Vegetarian picks include vegan dishes. Ask staff about allergens.</p>
@@ -266,9 +265,9 @@ function profile() {
     ${button('sources','Sources and photo credits','secondary spaced')}${button('schools','Explore other campuses','textBtn spaced')}`;
 }
 function spending() {
-  const currentDays=days(), spent=daySpending(state,today,'watcard').cents;
-  const target=currentDays[0]===today ? Math.ceil((state.balance+spent)/currentDays.length) : null;
-  return spendingView(state,today,spendingRange,target,journalQuery,!sampleDay&&canSyncWatCard);
+  const target=todayTarget(state,today);
+  return spendingView(state,today,spendingRange,target,journalQuery,!sampleDay&&canSyncWatCard)
+    + '<button data-hub="prices" class="secondary spaced">My price book</button>';
 }
 function historyDates(termId,range) {
   const selected=spendingPeriod(today,range,termId);

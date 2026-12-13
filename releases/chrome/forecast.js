@@ -1,5 +1,6 @@
 import { money, dateLabel, parseMoney } from './planner.js';
 import { plansFor, planSummary } from './menu-engine.js';
+import { reservedFunds } from './dining-calendar.js';
 
 // Spend is additional money to spend now. Posted purchases are already in balance.
 export function forecast(balance, days, spend, daily, reserve) {
@@ -35,8 +36,9 @@ export function forecastForm(profile, days, today) {
       }</p>
       <div class="pairFields">
         <label>Each later day ($)<input class="input" id="laterSpend" inputmode="decimal" value="${((days[1]?.cents ?? 0) / 100).toFixed(2)}"></label>
-        <label>Keep aside ($)<input class="input" id="reserveSpend" inputmode="decimal" value="0.00"></label>
+        <label>Keep aside ($)<input class="input" id="reserveSpend" inputmode="decimal" value="${(reservedFunds(profile,today)/100).toFixed(2)}"></label>
       </div>
+      ${reservedFunds(profile,today)?'<p class="fine">This preview keeps the calendar reserve aside through term end. Adjust to model its release.</p>':''}
       <div id="forecastResult" aria-live="polite"></div>
       <p class="fine">Preview only. Later days use your daily estimate, including any planned meals. Skipped days are excluded.</p>
       <button type="button" class="secondary" data-kitchen="returnDay">Back to my day</button>

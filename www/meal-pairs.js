@@ -72,7 +72,7 @@ export function pairOptions(context, options) {
   }
   candidates.sort(
     (a, b) =>
-      b.favourites - a.favourites ||
+      (options.style && options.style !== 'favourites' ? 0 : b.favourites - a.favourites) ||
       a.total - b.total ||
       Number(b.together) - Number(a.together) ||
       a.items[0].name.localeCompare(b.items[0].name),
@@ -84,7 +84,7 @@ export function pairOptions(context, options) {
     if (seen.has(key)) continue;
     seen.add(key);
     choices.push(pair);
-    if (choices.length === 5) break;
+    if (choices.length === (options.style ? 12 : 5)) break;
   }
   return { choices, maximum, early: early.length, late: late.length };
 }

@@ -1,10 +1,10 @@
-# Install DailyServing 1.0.0
+# Install DailyServing 1.1.0
 
 [Chrome ZIP](releases/DailyServing-Chrome.zip?raw=true) · [Android demo APK](releases/DailyServing-debug.apk?raw=true) · [iOS source](ios/) · [Guest walkthrough](DEMO.md#try-the-sample-day)
 
 The Android app, iOS project and Chrome side panel share the planner in `www/`. Each installation stores the balance, meal history, preferences and optional nutrition values locally. Receipts you enter on one device stay on that device.
 
-In version 1.0, choose **Explore a sample day** at startup or under **My plan**. Sample edits exist only in memory. Exiting or reloading restores the regular profile. The live planner uses Waterloo time. You can test the budget, repeat orders and nutrition without a Waterloo account. If **For you** has no suggestions, check the selected date, service hours and remaining allowance. The guest walkthrough works even when kitchens are closed.
+Choose **Explore a sample day** at startup or under **My plan**. Open **Weekly planner → Build my week** and enter a $25 week cap. Compare the $22 preview with the $28 option. Sample edits exist only in memory. Exiting or reloading restores the regular profile. The live planner uses Waterloo time. If **For you** has no suggestions, check the selected date, service hours and remaining allowance. The guest walkthrough works even when kitchens are closed.
 
 ## Android
 

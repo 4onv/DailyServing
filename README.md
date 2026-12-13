@@ -1,12 +1,29 @@
 # DailyServing
 
-**[Dev Winter of Creativity 2026](https://devpost.com/software/dailyserving) · Software Development & Technology · v1.0.0**
+**[Dev Winter of Creativity 2026](https://devpost.com/software/dailyserving) · Software Development & Technology · v1.1.0**
 
 **I have $240 left and 20 days until finals end. Can I get the grilled cheese at Mudie’s and still afford dinner?**
 
 At Waterloo, a [meal plan](https://uwaterloo.ca/food-services/traditional-residence-meal-plans) lets students prepay for campus food. They pay with their student ID, the **WatCard**. DailyServing turns the remaining meal funds into a daily allowance, checks which kitchens are serving and estimates the charge for each dish. In this example, lunch uses $4 of a $12 day, leaving **$8 for dinner**.
 
-[Watch the narrated film (2:56)](releases/DailyServing-Showcase.mp4?raw=true) · [English captions](releases/DailyServing-Showcase.srt) · [Try the walkthrough](DEMO.md)
+[Watch the narrated demo on YouTube](https://youtu.be/3LGmKmXdMeI) · [Download the Waterloo pilot](https://github.com/4onv/DailyServing/releases/tag/v1.1.0-rc.1) · [Try the walkthrough](DEMO.md)
+
+## How far can $25 go?
+
+Choose **Explore a sample day → Weekly planner → Build my week**. Leave the times and $3 daily cushion as they are. Enter **25** under **Week cap** and preview the week. The December 11 sample finds **six meals across three days for $22**. Tap **Compare options**. A $28 cap fits **eight meals on four days** by changing the mix of dishes. Try that option, pin a pair or skip a day. Save the batch and use **Undo this batch** to remove just those plans.
+
+| Preview | Compare caps | Adjust dining days |
+| --- | --- | --- |
+| ![A $22 preview with lunch and dinner](releases/weekly-preview.png) | ![Additional days under different spending caps](releases/weekly-compare.png) | ![A long Friday and two days away with $24 held back](releases/weekly-calendar.png) |
+
+These tools arrived after the narrated demo. Try them in the Chrome side panel or the Android build.
+
+- **Dining calendar** splits funds into one share for a half day, two for a full day and three for a long day. Mark a whole range away or repeat the same weekday. A dated reserve stays out of estimates until its release morning. This setting never locks actual WatCard funds.
+- **Build my week** checks lunch and dinner times, food preferences, priced listings and daily limits. It leaves days with existing plans alone. The cap covers new pairs only. Compare price, variety and saved dishes across the suggested pairs. The estimates cover listed items, which can include small sides.
+- **Plan check** flags changes in prices, listings, preferences, timing and budget. Review an updated estimate before applying it. When logging today’s meal, review possible matches from Spending to finish the plan using a receipt you already recorded. Confirming an unnamed import adds the dish name. You can undo the match.
+- **My price book** separates payment methods and shows receipts, counter medians, price ranges and matching listings. **Spending trends** compares the last 7 or 30 days with the preceding period. Averages use days with recorded purchases. Unnamed receipts count toward dining totals when classified as dining, never toward dish rankings.
+
+The [week builder](www/weekly-builder.js) and [cap comparison](www/week-comparison.js) use integer cents. [Calendar changes](www/dining-calendar.js), [receipt matches](www/receipt-match.js) and [purchase comparisons](www/receipt-book.js) run locally.
 
 ![Between Classes shows a $3.50 lunch and an estimated arrival 13 minutes before class.](releases/DailyServing-Between-Classes.png)
 
@@ -41,7 +58,7 @@ Start with **Explore a sample day**. In **Plan my day**, find two meals at 12:30
 
 Forecasts use the remaining balance and dining days. The daily scenario includes all later meals. Listings can change, and the kitchen can confirm availability.
 
-The film uses Quinn’s voice recordings over animated app captures and an original instrumental score. Codex helped assemble the motion graphics, mix and captions. [Original video on YouTube](https://youtu.be/sqGxZkiH334)
+The film uses Quinn’s voice recordings over animated app captures and an original instrumental score. Codex helped assemble the motion graphics, mix and captions. [Local film](releases/DailyServing-Showcase.mp4?raw=true) · [English captions](releases/DailyServing-Showcase.srt)
 
 ## Install
 

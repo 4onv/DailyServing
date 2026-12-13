@@ -1,6 +1,16 @@
 # DailyServing demo walkthrough
 
-Can a Waterloo student buy a grilled cheese for lunch and still have enough for dinner? Follow the same lunch decision on Android and in the Chrome side panel. [Watch the narrated demo (2:56)](releases/DailyServing-Showcase.mp4?raw=true) · [Captions](releases/DailyServing-Showcase.srt)
+Can a Waterloo student buy a grilled cheese for lunch and still have enough for dinner? Follow the same lunch decision on Android and in the Chrome side panel. [Watch the narrated demo](https://youtu.be/3LGmKmXdMeI) · [Captions for the local film](releases/DailyServing-Showcase.srt)
+
+## Try the weekly planner added after filming
+
+1. Open **Explore a sample day**. The sample uses Friday, December 11 at 12:15 pm Waterloo time, $144 in meal funds and a $12 daily allowance.
+2. Open **Weekly planner → Build my week**. Enter a $25 week cap. Keep 12:30 pm, 6 pm, $3 saved daily and fewer repeats. Choose **Preview week**. Six meals fit for $22.
+3. Tap **Compare options**. Select the $28 cap for four days. Eight meals fit because some weekday pairs cost $7. Pin a pair, skip a day or try a different pair. Save the week and verify that the balance stays at $144.
+4. Open **Plan check** to review planned meals. In **Dining calendar**, mark a planned day away. The preview flags the conflict. Restore the usual schedule or open that day to change the meals.
+5. Log a receipt in Spending. Look up the dish in **My price book**. **Spending trends** shows how many days have receipts in each period. With only one period recorded the change remains unknown.
+
+Exit the sample and open a fresh one before following the scenes below.
 
 ## Elevator pitch
 

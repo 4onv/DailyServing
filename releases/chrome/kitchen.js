@@ -44,6 +44,9 @@ import {
 import { swapsView, weekView, repeatView, singleView, singleResults } from './week-view.js';
 import { forecastForm, updateForecast } from './forecast.js';
 import { classBreaks } from './break-controller.js';
+import { createHub } from './hub-controller.js';
+import { receiptOptions } from './receipt-match.js';
+import { matchPrompt } from './match-view.js';
 
 export function kitchen(api) {
   const $ = (id) => document.getElementById(id);
@@ -58,6 +61,7 @@ export function kitchen(api) {
   let repeats;
   let single;
   const breaks = classBreaks(api, pairContext, save, showDay);
+  const hub = createHub(api, showDay, visit);
   function refreshSingle() {
     single = null;
     const options = {
@@ -283,6 +287,7 @@ export function kitchen(api) {
 
   function click(node) {
     const d = node.dataset;
+    if (d.hub) return hub.click(node);
     if (d.breakReplan != null) return breaks.replan(rowList[Number(d.breakReplan)]);
     if (d.breakTimeline != null) return breaks.review(rowList[Number(d.breakTimeline)]);
     if (Object.keys(d).some((key) => key.startsWith('break'))) return breaks.click(node);
@@ -394,7 +399,8 @@ export function kitchen(api) {
     }
     if (d.finish !== undefined) {
       finishing = rowList[Number(d.finish)];
-      api.sheet('Log receipt', logForm(finishing));
+      const possible = receiptOptions(api.state(), finishing, api.today());
+      api.sheet('Log receipt', matchPrompt(possible.length) + logForm(finishing));
       return;
     }
     if (d.adjust !== undefined) {

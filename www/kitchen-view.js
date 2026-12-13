@@ -237,7 +237,8 @@ export function dayButton(profile, date, allowance) {
       ? money(-left) + ' over'
       : money(left) + ' free';
   return `<button class="kToday" data-kitchen="tray">${icon('calendar')}<span>${rows.length ? 'My day · ' + rows.length + ' planned' : 'Plan my day'}</span><b>${rows.length ? summary : 'Browse meals'}</b>${icon('right', 16)}</button>
-    <button class="cbEntry" data-break="open">${icon('clock', 18)}<span>Between classes</span>${icon('right', 16)}</button>
+    <div class="wpLaunch"><button class="cbEntry" data-break="open">${icon('clock', 18)}<span>Between classes</span></button>
+    <button class="cbEntry" data-hub="home">${icon('calendar',18)}<span>Weekly planner</span></button></div>
     <div class="weekShortcuts">
       <button class="textBtn" data-kitchen="week">${icon('calendar', 16)} Week ahead</button>
       <button class="textBtn" data-kitchen="forecast">Term forecast ${icon('right', 16)}</button>
